@@ -1,0 +1,10 @@
+[project]
+name = "heretic"
+version = "0.1.0"
+description = "Firewall lab: nftables in network namespaces, pen test, report"
+requires-python = ">=3.11"
+dependencies = ["pyyaml", "jinja2", "scapy", "pyroute2", "pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs root; builds the lab in network namespaces"]
