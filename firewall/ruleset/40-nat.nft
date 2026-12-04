@@ -1,0 +1,14 @@
+# Address translation. Lives in the same inet table so it can use @admin_hosts.
+
+table inet fw {
+    chain dstnat {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname $WAN_IF ip daddr $FW_PUBLIC tcp dport 80 counter dnat ip to $WEB:80 comment "P-WEB"
+        iifname $WAN_IF ip daddr $FW_PUBLIC tcp dport 2222 ip saddr @admin_hosts counter dnat ip to $WEB:22 comment "P-SSH-ADMIN"
+    }
+
+    chain srcnat {
+        type nat hook postrouting priority srcnat; policy accept;
+        oifname $WAN_IF ip saddr { $DMZ_NET, $LAN_NET } counter masquerade comment "masquerade dmz, lan"
+    }
+}

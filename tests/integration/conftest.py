@@ -3,6 +3,7 @@ import shutil
 
 import pytest
 
+from firewall import render
 from lab import cli, rootcheck
 from lab.topology import load
 
@@ -21,3 +22,15 @@ def lab():
     cli.up(topo)
     yield topo
     cli.down(topo, quiet=True)
+
+
+@pytest.fixture(scope="module")
+def no_firewall(lab):
+    render.flush(lab)
+    return lab
+
+
+@pytest.fixture(scope="module")
+def firewall(lab):
+    render.apply(lab)
+    return lab

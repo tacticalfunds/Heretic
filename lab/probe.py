@@ -102,7 +102,18 @@ def run_worker() -> None:
         return {**t, "result": res}
 
     with ThreadPoolExecutor(max_workers=32) as pool:
-        json.dump(list(pool.map(one, targets)), sys.stdout)
+        results = list(pool.map(one, targets))
+
+    # The kernel rate-limits ICMP errors per destination (net.ipv4.icmp_ratelimit,
+    # ~1/s after a burst of 6). A burst of rejected probes therefore gets some
+    # admin-prohibited replies suppressed and they look like silent drops.
+    # Retry "filtered" results one at a time, spaced out, before believing them.
+    for i, r in enumerate(results):
+        if r["result"] == "filtered":
+            time.sleep(1.0)
+            again = one(targets[i])
+            results[i] = {**again, "attempts": 2, "first_result": "filtered"}
+    json.dump(results, sys.stdout)
 
 
 # ----------------------------------------------------------- controller side

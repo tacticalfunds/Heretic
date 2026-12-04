@@ -25,3 +25,14 @@ test:             ## unit tests (no privileges)
 
 test-integration: ## builds the lab, probes it, tears it down (root)
 	$(PY) -m pytest -q tests/integration
+
+.PHONY: fw-apply fw-flush policy-diff
+
+fw-apply:         ## render, syntax-check and atomically load the firewall into hx-fw
+	$(PY) -m firewall.render --apply
+
+fw-flush:         ## remove all firewall rules (back to the open, no-firewall lab)
+	$(PY) -m firewall.render --flush
+
+policy-diff:      ## probe the live lab and diff against firewall/policy.yaml
+	$(PY) -m fwmodel.matrix --live

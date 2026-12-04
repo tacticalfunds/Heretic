@@ -1,0 +1,16 @@
+# Generated from lab/topology.yaml and firewall/policy.yaml by firewall/render.py.
+define WAN_IF = "{{ ifaces.wan }}"
+define DMZ_IF = "{{ ifaces.dmz }}"
+define LAN_IF = "{{ ifaces.lan }}"
+
+define FW_PUBLIC = {{ fw_public }}
+define DMZ_NET = {{ nets.dmz }}
+define LAN_NET = {{ nets.lan }}
+
+define WEB = {{ hosts["dmz-web"] }}
+define DB = {{ hosts["lan-db"] }}
+define LAN_WS = {{ hosts["lan-ws"] }}
+
+define RESOLVER = {{ groups.resolver | join(", ") }}
+define UPDATE_MIRROR = {{ groups.update_mirror | join(", ") }}
+define ADMIN_HOSTS = { {{ groups.admin_hosts | join(", ") }} }
