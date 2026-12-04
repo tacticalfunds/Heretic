@@ -81,7 +81,7 @@ def _icmp(ip: str) -> str:
     if r.returncode == 0:
         return "open"
     out = r.stdout + r.stderr
-    if "Unreachable" in out or "Prohibited" in out:
+    if any(m in out for m in ("Unreachable", "Prohibited", "Packet filtered")):
         return "unreachable"
     return "filtered"
 
@@ -113,9 +113,10 @@ def build_targets(topo: Topology) -> list[dict]:
     return targets
 
 
-def probe_all(topo: Topology, sources: list[str] | None = None) -> list[dict]:
+def probe_all(topo: Topology, sources: list[str] | None = None,
+              targets: list[dict] | None = None) -> list[dict]:
     sources = sources or list(topo.hosts)
-    targets = build_targets(topo)
+    targets = targets if targets is not None else build_targets(topo)
 
     def from_source(src: str) -> list[dict]:
         mine = [t for t in targets if t["host"] != src]
@@ -131,16 +132,20 @@ def probe_all(topo: Topology, sources: list[str] | None = None) -> list[dict]:
 
 
 def to_markdown(results: list[dict]) -> str:
-    cols = sorted({(r["host"], r["service"], r["proto"], r["port"]) for r in results if r["ip"] == r.get("ip")},
+    # one column per (host, service, proto, port); multi-address hosts collapse
+    cols = sorted({(r["host"], r["service"], r["proto"], r["port"]) for r in results},
                   key=lambda c: (c[0], c[2], c[3]))
-    # collapse multi-address hosts: one column per (host, service, proto, port)
     srcs = sorted({r["src"] for r in results})
     cell = {}
     for r in results:
         key = (r["src"], (r["host"], r["service"], r["proto"], r["port"]))
         cell.setdefault(key, set()).add(r["result"])
-    head = "| from \\ to | " + " | ".join(
-        f"{h} {p}/{port}" if p != "icmp" else f"{h} ping" for h, _s, p, port in cols) + " |"
+    def label(h, svc, p, port):
+        if p == "icmp":
+            return f"{h} ping"
+        return f"{svc} (public) {p}/{port}" if svc.startswith("P-") else f"{h} {p}/{port}"
+
+    head = "| from \\ to | " + " | ".join(label(*c) for c in cols) + " |"
     sep = "|---" * (len(cols) + 1) + "|"
     lines = [head, sep]
     for s in srcs:

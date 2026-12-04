@@ -1,0 +1,81 @@
+# Heretic firewall policy: the INTENT.
+#
+# This file says what the firewall is supposed to allow. The nftables ruleset
+# (firewall/ruleset/) is the ENFORCEMENT. fwmodel/ turns this file into the
+# expected result of every flow, and the integration tests diff that against
+# what the live lab actually does. Any mismatch is a bug or a finding.
+#
+# Hosts and zones come from lab/topology.yaml.
+
+# What happens to traffic that no rule allows, per (from -> to) zone pair.
+#   drop   = silent; the sender times out (gives an attacker less information)
+#   reject = ICMP admin-prohibited; internal users fail fast instead of hanging
+defaults:
+  wan->dmz: drop
+  wan->lan: drop
+  wan->fw:  drop
+  dmz->wan: reject
+  dmz->lan: reject
+  dmz->fw:  drop
+  lan->wan: reject
+  lan->dmz: reject
+  lan->fw:  reject
+  fw->wan:  accept   # firewall's own output (decision 7: default-deny output?)
+  fw->dmz:  accept
+  fw->lan:  accept
+
+# Named address groups (host names from topology.yaml, or literal IPs).
+groups:
+  admin_hosts:   [admin]       # allowed to use the remote-admin SSH port
+  resolver:      [extsrv]      # the only DNS server internal hosts may use
+  update_mirror: [extsrv]      # the only HTTPS destination the DMZ may reach
+  web_servers:   [dmz-web]
+  db_servers:    [lan-db]
+  admin_ws:      [lan-ws]
+
+# Services published to the internet through the firewall's public address
+# (DNAT). WAN hosts can reach these ONLY via the public IP, never directly.
+publish:
+  - id: P-WEB
+    public: 203.0.113.1
+    proto: tcp
+    port: 80
+    to_host: dmz-web
+    to_port: 80
+    note: "Public website. Phase 5 inserts the WAF proxy in this path."
+  - id: P-SSH-ADMIN
+    public: 203.0.113.1
+    proto: tcp
+    port: 2222
+    to_host: dmz-web
+    to_port: 22
+    src: [admin_hosts]
+    note: "Remote admin SSH, allow-listed source only, rate-limited."
+
+# Allow rules (everything else falls through to `defaults`).
+# Fields: from/to zone, optional src/dst (group names, host names or IPs),
+# proto (tcp|udp|icmp), ports (tcp/udp only).
+rules:
+  # --- DMZ ---------------------------------------------------------------
+  - {id: R-DMZ-DNS-UDP, from: dmz, to: wan, dst: [resolver], proto: udp, ports: [53]}
+  - {id: R-DMZ-DNS-TCP, from: dmz, to: wan, dst: [resolver], proto: tcp, ports: [53]}
+  - {id: R-DMZ-UPDATES, from: dmz, to: wan, dst: [update_mirror], proto: tcp, ports: [443]}
+  - {id: R-DMZ-DB,      from: dmz, to: lan, src: [web_servers], dst: [db_servers], proto: tcp, ports: [5432]}
+  - {id: R-DMZ-FW-ICMP, from: dmz, to: fw, proto: icmp}
+
+  # --- LAN ---------------------------------------------------------------
+  - {id: R-LAN-WEB,     from: lan, to: wan, proto: tcp, ports: [80, 443]}
+  - {id: R-LAN-DNS-UDP, from: lan, to: wan, dst: [resolver], proto: udp, ports: [53]}
+  - {id: R-LAN-DNS-TCP, from: lan, to: wan, dst: [resolver], proto: tcp, ports: [53]}
+  - {id: R-LAN-PING,    from: lan, to: wan, proto: icmp}
+  - {id: R-LAN-DMZ,     from: lan, to: dmz, proto: tcp, ports: [22, 80]}
+  - {id: R-LAN-DMZ-ICMP, from: lan, to: dmz, proto: icmp}
+  - {id: R-LAN-FW-SSH,  from: lan, to: fw, src: [admin_ws], proto: tcp, ports: [22]}
+  - {id: R-LAN-FW-ICMP, from: lan, to: fw, proto: icmp}
+
+  # --- WAN ---------------------------------------------------------------
+  # (Published services are in `publish`, not here.)
+  - {id: R-WAN-FW-PING, from: wan, to: fw, proto: icmp, note: "echo only, rate-limited to 5/s"}
+
+# Address translation for traffic leaving through the WAN interface.
+masquerade: [dmz, lan]
