@@ -86,6 +86,8 @@ def up(topo: Topology, start_services: bool = True) -> None:
         nsexec(ns, "sysctl", "-qw", f"net.ipv4.ip_forward={1 if spec.get('forwarding') else 0}")
         for route in spec.get("routes", []):
             sh(["ip", "-n", ns, "route", "add", *route.split()])
+        for setting in spec.get("sysctls", []):
+            nsexec(ns, "sysctl", "-qw", setting)
 
     state = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "services": []}
     if start_services:
@@ -106,8 +108,16 @@ def start_all_services(topo: Topology) -> list[dict]:
     for svc in topo.services:
         ns = topo.ns(svc["host"])
         log = open(LOG_DIR / f"{svc['host']}-{svc['name']}.log", "ab")
+        fill = {"repo": str(REPO), "run": str(RUN_DIR)}
+        if "template" in svc:
+            src, dst = REPO / svc["template"]["src"], REPO / svc["template"]["dst"]
+            dst.write_text(src.read_text().format(**fill))
+        if "cmd" in svc:
+            command = [part.format(**fill) for part in svc["cmd"]]
+        else:
+            command = [sys.executable, "-u", *svc["argv"]]
         proc = subprocess.Popen(
-            ["ip", "netns", "exec", ns, sys.executable, "-u", *svc["argv"]],
+            ["ip", "netns", "exec", ns, *command],
             cwd=REPO, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
             start_new_session=True)
         started.append({"name": svc["name"], "host": svc["host"], "pid": proc.pid})

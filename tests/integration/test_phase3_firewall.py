@@ -63,6 +63,7 @@ def test_published_web_reaches_dmz_server(firewall):
 
 
 def test_every_rule_has_a_counter(firewall):
+    """Every rule that decides something counts; log-only rules just record."""
     rs = json.loads(nsexec(firewall.ns("fw"), "nft", "-j", "list", "ruleset").stdout)["nftables"]
     for item in rs:
         rule = item.get("rule")
@@ -70,7 +71,9 @@ def test_every_rule_has_a_counter(firewall):
             continue
         has_counter = any("counter" in e for e in rule["expr"])
         has_jump_vmap = any("vmap" in e or "jump" in e for e in rule["expr"])
-        if not has_jump_vmap:
+        log_only = any("log" in e for e in rule["expr"]) and not any(
+            k in e for e in rule["expr"] for k in ("accept", "drop", "reject"))
+        if not has_jump_vmap and not log_only:
             assert has_counter, f"rule without counter in {rule['chain']}: {rule.get('comment', rule['expr'])}"
 
 

@@ -1,10 +1,46 @@
 # Stateful filter. Every rule has a counter: counter diffs are pen-test evidence.
-# Rule comments name the policy.yaml rule they implement.
+# Comments name the policy.yaml rule (R-*, P-*) or hardening control (H-*) a
+# rule implements. Denied traffic is logged to NFLOG group 1 (rate-limited)
+# and collected by ulogd into .run/logs/nflog.json.
 
 table inet fw {
     set admin_hosts {
         type ipv4_addr
         elements = $ADMIN_HOSTS
+    }
+
+    # Sources banned by the port-scan detector (H-SCAN-DETECT). Entries expire.
+    set scanners {
+        type ipv4_addr
+        flags dynamic, timeout
+        timeout 10m
+    }
+
+    # Per-source meters
+    set portscan {
+        type ipv4_addr
+        flags dynamic, timeout
+        timeout 1m
+    }
+    set syn_meter {
+        type ipv4_addr
+        flags dynamic, timeout
+        timeout 10s
+    }
+    set ct_per_src {
+        type ipv4_addr
+        flags dynamic
+    }
+
+    # ----------------------------------------------------------- prerouting
+    # Runs after conntrack (-200) and before DNAT (-100).
+    chain prerouting {
+        type filter hook prerouting priority -150; policy accept;
+        iif "lo" counter accept
+        fib saddr . iif oif missing counter drop comment "H-RPF reverse-path anti-spoofing"
+        ct state invalid counter drop comment "H-INVALID"
+        tcp flags & (fin|syn|rst|ack) != syn ct state new counter drop comment "H-NEW-NOT-SYN"
+        ip saddr @scanners counter drop comment "H-SCANNER-BAN"
     }
 
     # ---------------------------------------------------------------- input
@@ -22,17 +58,23 @@ table inet fw {
 
     chain wan_to_fw {
         icmp type echo-request limit rate 5/second burst 10 packets counter accept comment "R-WAN-FW-PING"
+        # Port-scan detector: more than 15 new connection attempts a minute to
+        # the firewall's closed ports bans the source for 10 minutes.
+        ct state new update @portscan { ip saddr limit rate over 15/minute burst 15 packets } add @scanners { ip saddr } counter log prefix "FW scanner-banned " group 1 comment "H-SCAN-DETECT"
+        limit rate 10/second burst 20 packets log prefix "FW wan->fw drop " group 1
         counter drop comment "default wan->fw drop"
     }
 
     chain dmz_to_fw {
         icmp type echo-request counter accept comment "R-DMZ-FW-ICMP"
+        limit rate 10/second burst 20 packets log prefix "FW dmz->fw drop " group 1
         counter drop comment "default dmz->fw drop"
     }
 
     chain lan_to_fw {
         ip saddr $LAN_WS tcp dport 22 counter accept comment "R-LAN-FW-SSH"
         icmp type echo-request counter accept comment "R-LAN-FW-ICMP"
+        limit rate 10/second burst 20 packets log prefix "FW lan->fw reject " group 1
         counter reject with icmpx admin-prohibited comment "default lan->fw reject"
     }
 
@@ -42,6 +84,9 @@ table inet fw {
         type filter hook forward priority filter; policy drop;
         ct state established,related counter accept
         ct state invalid counter drop
+        # Flood controls for new connections from any single source
+        tcp flags syn ct state new update @syn_meter { ip saddr limit rate over 20/second burst 40 packets } counter drop comment "H-SYN-RATE"
+        ct state new add @ct_per_src { ip saddr ct count over 64 } counter drop comment "H-CONN-CAP"
         meta iifname . meta oifname vmap {
             $WAN_IF . $DMZ_IF : jump wan_to_dmz,
             $WAN_IF . $LAN_IF : jump wan_to_lan,
@@ -57,11 +102,13 @@ table inet fw {
         # Only connections the NAT table translated: an attacker addressing
         # 172.16.10.10 directly never matches these.
         ct status dnat ip daddr $WEB tcp dport 80 counter accept comment "P-WEB"
-        ct status dnat ip daddr $WEB tcp dport 22 ip saddr @admin_hosts counter accept comment "P-SSH-ADMIN"
+        ct status dnat ip daddr $WEB tcp dport 22 ip saddr @admin_hosts limit rate 6/minute burst 6 packets counter accept comment "P-SSH-ADMIN (6 new sessions/min)"
+        limit rate 10/second burst 20 packets log prefix "FW wan->dmz drop " group 1
         counter drop comment "default wan->dmz drop"
     }
 
     chain wan_to_lan {
+        limit rate 10/second burst 20 packets log prefix "FW wan->lan drop " group 1
         counter drop comment "default wan->lan drop"
     }
 
@@ -69,11 +116,13 @@ table inet fw {
         ip daddr $RESOLVER udp dport 53 counter accept comment "R-DMZ-DNS-UDP"
         ip daddr $RESOLVER tcp dport 53 counter accept comment "R-DMZ-DNS-TCP"
         ip daddr $UPDATE_MIRROR tcp dport 443 counter accept comment "R-DMZ-UPDATES"
+        limit rate 10/second burst 20 packets log prefix "FW dmz->wan reject " group 1
         counter reject with icmpx admin-prohibited comment "default dmz->wan reject"
     }
 
     chain dmz_to_lan {
         ip saddr $WEB ip daddr $DB tcp dport 5432 counter accept comment "R-DMZ-DB"
+        limit rate 10/second burst 20 packets log prefix "FW dmz->lan reject " group 1
         counter reject with icmpx admin-prohibited comment "default dmz->lan reject"
     }
 
@@ -82,12 +131,14 @@ table inet fw {
         ip daddr $RESOLVER udp dport 53 counter accept comment "R-LAN-DNS-UDP"
         ip daddr $RESOLVER tcp dport 53 counter accept comment "R-LAN-DNS-TCP"
         icmp type echo-request counter accept comment "R-LAN-PING"
+        limit rate 10/second burst 20 packets log prefix "FW lan->wan reject " group 1
         counter reject with icmpx admin-prohibited comment "default lan->wan reject"
     }
 
     chain lan_to_dmz {
         tcp dport { 22, 80 } counter accept comment "R-LAN-DMZ"
         icmp type echo-request counter accept comment "R-LAN-DMZ-ICMP"
+        limit rate 10/second burst 20 packets log prefix "FW lan->dmz reject " group 1
         counter reject with icmpx admin-prohibited comment "default lan->dmz reject"
     }
 

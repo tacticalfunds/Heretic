@@ -25,7 +25,9 @@ from lab.topology import REPO, Topology, load as load_topo
 
 RULESET_DIR = REPO / "firewall" / "ruleset"
 OUT = REPO / ".run" / "ruleset.nft"
-PARTS = ["30-filter.nft", "40-nat.nft"]
+PARTS = ["20-netdev-edge.nft", "30-filter.nft", "40-nat.nft"]
+SYSCTL_FILE = REPO / "lab" / "sysctl-fw.conf"
+CHECK_NS = "hx-nftcheck"
 
 
 def context(topo: Topology) -> dict:
@@ -57,11 +59,40 @@ def render(topo: Topology | None = None) -> str:
     return text
 
 
-def check(text: str) -> None:
-    """Syntax/semantic check in a throwaway network namespace (never the root one)."""
-    r = subprocess.run(["unshare", "-n", "nft", "-c", "-f", "-"], input=text, capture_output=True, text=True)
+def check(text: str, topo: Topology | None = None) -> None:
+    """Dry-run the ruleset in a throwaway namespace (never the root one).
+
+    The namespace gets interfaces named like the firewall's, because the
+    netdev ingress hook needs its device to exist.
+    """
+    topo = topo or load_topo()
+    run = lambda *a: subprocess.run(list(a), capture_output=True, text=True)  # noqa: E731
+    run("ip", "netns", "del", CHECK_NS)
+    try:
+        run("ip", "netns", "add", CHECK_NS)
+        for i, ifname in enumerate(topo.hosts["fw"]["ifaces"]):
+            run("ip", "-n", CHECK_NS, "link", "add", ifname, "type", "veth", "peer", "name", f"chk{i}")
+        r = subprocess.run(["ip", "netns", "exec", CHECK_NS, "nft", "-c", "-f", "-"],
+                           input=text, capture_output=True, text=True)
+    finally:
+        run("ip", "netns", "del", CHECK_NS)
     if r.returncode != 0:
         raise SystemExit(f"ruleset check failed:\n{r.stderr}")
+
+
+def apply_sysctls(ns: str) -> list[str]:
+    """Apply lab/sysctl-fw.conf inside the firewall namespace. Returns failures."""
+    failures = []
+    for line in SYSCTL_FILE.read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key, val = (x.strip() for x in line.split("=", 1))
+        r = subprocess.run(["ip", "netns", "exec", ns, "sysctl", "-qw", f"{key}={val}"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            failures.append(f"{key}: {r.stderr.strip()}")
+    return failures
 
 
 def fw_ns(topo: Topology) -> str:
@@ -75,8 +106,11 @@ def fw_ns(topo: Topology) -> str:
 def apply(topo: Topology | None = None) -> None:
     topo = topo or load_topo()
     text = render(topo)
-    check(text)
+    check(text, topo)
     ns = fw_ns(topo)
+    failures = apply_sysctls(ns)
+    if failures:
+        raise SystemExit("sysctl hardening failed:\n  " + "\n  ".join(failures))
     r = subprocess.run(["ip", "netns", "exec", ns, "nft", "-f", "-"], input=text, capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit(f"loading ruleset into {ns} failed:\n{r.stderr}")

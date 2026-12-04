@@ -124,9 +124,10 @@ class Topology:
         for svc in self.services:
             if svc.get("host") not in self.hosts:
                 errors.append(f"service {svc.get('name')} on unknown host {svc.get('host')}")
-            script = REPO / svc["argv"][0]
-            if not script.exists():
+            if "argv" in svc and not (REPO / svc["argv"][0]).exists():
                 errors.append(f"service {svc['name']}: {svc['argv'][0]} not found")
+            if "argv" not in svc and "cmd" not in svc:
+                errors.append(f"service {svc['name']}: needs argv (python script) or cmd")
             for listen in svc.get("listen", []):
                 proto, _, port = listen.partition("/")
                 if proto not in ("tcp", "udp") or not port.isdigit():

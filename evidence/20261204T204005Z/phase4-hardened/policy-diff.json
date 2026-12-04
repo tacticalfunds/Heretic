@@ -1,0 +1,1543 @@
+{
+ "run_id": "20261204T204005Z",
+ "git_commit": "5279d17",
+ "flows": 161,
+ "mismatches": [],
+ "actual": [
+  {
+   "src": "attacker",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "attacker",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "attacker",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "extsrv",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "extsrv",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "admin",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "admin",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "isp",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "isp",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "fw",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "fw",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "unreachable"
+  },
+  {
+   "src": "dmz-web",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "unreachable",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "dmz-web",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "filtered",
+   "attempts": 2,
+   "first_result": "filtered"
+  },
+  {
+   "src": "lan-ws",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "db",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 5432,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "internal-admin",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "tcp",
+   "port": 8443,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "ping",
+   "host": "lan-db",
+   "ip": "10.10.20.30",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-ws",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-ws",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "web",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ssh",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 22,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "hidden",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "tcp",
+   "port": 8081,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 25,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 80,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 443,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 4444,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 6667,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "sink",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 8080,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "udp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "dns",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "tcp",
+   "port": 53,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "attacker",
+   "ip": "198.51.100.66",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "extsrv",
+   "ip": "198.51.100.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "admin",
+   "ip": "198.51.100.50",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "isp",
+   "ip": "198.51.100.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "dmz-web",
+   "ip": "172.16.10.10",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "ping",
+   "host": "lan-ws",
+   "ip": "10.10.20.20",
+   "proto": "icmp",
+   "port": 0,
+   "result": "open"
+  },
+  {
+   "src": "lan-db",
+   "service": "P-WEB",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 80,
+   "result": "unreachable"
+  },
+  {
+   "src": "lan-db",
+   "service": "P-SSH-ADMIN",
+   "host": "fw",
+   "ip": "203.0.113.1",
+   "proto": "tcp",
+   "port": 2222,
+   "result": "unreachable"
+  }
+ ]
+}

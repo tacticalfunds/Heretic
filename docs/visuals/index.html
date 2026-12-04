@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heretic firewall lab</title>
+<style>
+/* VOICE work: a technical explainer for a student who builds, attacks and reports on the lab
+   IDEA a scientific plate: each mechanism drawn large and exact, with leader labels and a short text beside it
+   PICTURE the lab network map first, then the packet path, policy matrix, proof pipeline, breach depth and phase rail
+   COLOUR white ground, ink #10131a, prussian #0b4f8a for allowed and built-and-working, carmine #c1121f for drop, attack and flags; night #0f1217
+   TYPE Literata (falls back to Georgia or Charter offline) for everything; monospace only for file names
+   LAYOUT title and key figures across the top, the map full width beneath; each later section is a heading, a full-width drawing and a row of short notes; stacks below 600px, drawings scroll sideways inside their own box */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebef);--mute:light-dark(#5a6070,#a3aab6);--line:light-dark(#d4d7de,#323844);--card:light-dark(#ffffff,#161a21);--red:light-dark(#c1121f,#ff6b72);--blue:light-dark(#0b4f8a,#7ab8ff);--wan:light-dark(#f1f1ee,#181b20);--dmz:light-dark(#fbf0e2,#221c15);--lan:light-dark(#e8f0f8,#121c28);--fwz:light-dark(#eceef2,#1c2028)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Literata,Georgia,Charter,"Bitstream Charter","DejaVu Serif",serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:650;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.12;letter-spacing:-.015em;margin:0 0 10px;font-weight:650;text-wrap:balance;max-width:30em}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18.5px;max-width:62ch}
+code,.mono{font-family:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:.86em;overflow-wrap:anywhere}
+.m{color:var(--mute)}
+a{color:var(--blue)}
+section{border-top:1px solid var(--line)}
+.nav{display:flex;gap:6px 18px;flex-wrap:wrap;margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.nav a{text-decoration:none;border-bottom:1px solid var(--line)}
+.nav a:hover{border-color:var(--blue)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.2em,1fr));gap:10px 24px;margin:22px 0 18px;border-top:2px solid var(--ink);padding-top:12px}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:650;white-space:nowrap}
+.figs span{font-size:14.5px;color:var(--mute)}
+.figs .red b{color:var(--red)}
+.figs .blue b{color:var(--blue)}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14.5px;align-items:center;margin:4px 0 14px}
+.key i{display:inline-block;width:30px;height:16px;vertical-align:-3px;margin-right:6px;border-radius:3px;background:var(--card)}
+.k-built{border:2px solid var(--ink)}
+.k-prog{border:2px dashed var(--blue)}
+.k-plan{border:2px dashed var(--mute)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+figure{margin:8px 0 0}
+figcaption{font-size:14.5px;color:var(--mute);margin-top:8px;max-width:80ch}
+svg.d{display:block;width:100%;height:auto;font-family:inherit}
+svg.d text{font-size:13px;fill:var(--ink)}
+svg.d .zt{font-size:17px;font-weight:700}
+svg.d .b{font-weight:700}
+svg.d .t{fill:var(--mute)}
+svg.d .r{fill:var(--red)}
+svg.d .bl{fill:var(--blue)}
+svg.d .sm{font-size:12px}
+svg.d .h{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.zw{fill:var(--wan)}
+.zd{fill:var(--dmz)}
+.zl{fill:var(--lan)}
+.zf{fill:var(--fwz)}
+.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.plan{fill:var(--card);stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
+.prog{fill:var(--card);stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4}
+.root{fill:none;stroke:var(--red);stroke-width:1.5;stroke-dasharray:6 4}
+.wire{stroke:var(--ink);stroke-width:2;fill:none}
+.wireb{stroke:var(--blue);stroke-width:2.5;fill:none}
+.wirer{stroke:var(--red);stroke-width:2.5;fill:none}
+.wirem{stroke:var(--mute);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.brk{stroke:var(--mute);stroke-width:1.2;fill:none}
+.sw{fill:var(--mute)}
+.port{fill:var(--ink)}
+.ah{fill:var(--ink)}
+.ahr{fill:var(--red)}
+.ahb{fill:var(--blue)}
+.flag{fill:var(--red)}
+.pole{stroke:var(--ink);stroke-width:1.5}
+.trip{fill:var(--card);stroke:var(--blue);stroke-width:2}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 32px;margin-top:22px}
+.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols ul{margin:0;padding-left:1.1em}
+.cols li{margin:0 0 5px}
+.cols p{font-size:15.5px}
+.cols li,.nl li{font-size:15.5px}
+.nl{padding-left:1.1em;margin:0}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--ink);font-size:15px}
+.mx{table-layout:fixed}.mx th:first-child{width:5.5em}.mx th[scope=row]{font-size:16px;white-space:nowrap}
+.chip{display:inline-block;font-size:13.5px;line-height:1.3;padding:3px 8px;border-radius:4px;margin:2px 4px 2px 0}
+.al{background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue)}
+.dr{background:var(--red);color:var(--bg);font-weight:600}
+.rj{border:1.5px solid var(--red);color:var(--red);font-weight:600}
+.ns{border:1.5px dashed var(--mute);color:var(--mute)}
+.na{color:var(--mute);font-size:14.5px}
+.flows td{font-size:15px}
+.flows td:nth-child(3),.flows td:nth-child(4){white-space:nowrap}
+.grid{border-collapse:separate;border-spacing:2px;width:auto;margin-top:8px}
+.grid th,.grid td{border:0;padding:0}
+.grid td{width:17px;height:17px;border-radius:2px}
+.grid td.o{background:var(--blue)}
+.grid td.s{background:transparent;outline:1px dashed var(--line);outline-offset:-1px}
+.grid th.src{font-weight:600;font-size:14px;padding-right:10px;text-align:right;white-space:nowrap}
+.grid th.grp{font-size:13px;font-weight:600;text-align:center;border-bottom:1.5px solid var(--ink);padding:0 2px 2px}
+.grid th.lab{white-space:nowrap;line-height:1;font-size:12px;font-weight:400;color:var(--mute);writing-mode:vertical-rl;transform:rotate(180deg);height:84px;text-align:left;padding:2px 0}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px 40px;margin-top:22px;align-items:start}
+.bars{display:grid;gap:10px;margin:10px 0 8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{display:flex;height:26px;border-radius:3px;overflow:hidden}
+.bar .tr span{display:block;height:100%}
+.bar b{text-align:right;white-space:nowrap}
+.blegend{list-style:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px}
+.blegend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+.find{border:1.5px solid var(--ink);border-radius:6px;padding:14px 16px;margin-top:18px}
+.find p{font-size:15.5px}
+.gridpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 36px;margin-top:30px}
+.gnote{font-size:14.5px;margin-bottom:4px}
+.grid td.f{background:var(--red)}
+.grid td.u{background:transparent;outline:2px solid var(--red);outline-offset:-2px}
+.big{font-size:clamp(40px,6vw,64px);line-height:1;font-weight:650;color:var(--blue);letter-spacing:-.02em}
+.classes dt{font-weight:650;float:left;width:7.2em;clear:left}
+.classes dd{margin:0 0 6px 7.2em;font-size:15.5px}
+.ph{list-style:none;margin:20px 0 0;padding:0;position:relative}
+.ph li{display:grid;grid-template-columns:44px 8.5em minmax(0,1fr) minmax(0,1.1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start;position:relative}
+.ph li::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:3px;background:var(--line);z-index:0}
+.ph li.done::before{background:var(--blue)}
+.dot{width:24px;height:24px;border-radius:50%;margin:2px 0 0 11px;position:relative;z-index:1;background:var(--card);border:2.5px dashed var(--mute)}
+.done .dot{background:var(--blue);border:2.5px solid var(--blue)}
+.now .dot{border:2.5px solid var(--blue);background:linear-gradient(90deg,var(--blue) 50%,var(--card) 50%)}
+.ph .n{font-weight:650}
+.ph .st{display:block;font-size:14px;color:var(--mute)}
+.done .st,.now .st{color:var(--blue);font-weight:600}
+.ph .w{font-size:15.5px}
+.ph .dn{font-size:15px;color:var(--mute)}
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:650}
+details ol{columns:2;column-gap:40px;font-size:15.5px;padding-left:1.4em}
+details li{break-inside:avoid;margin-bottom:6px}
+footer{font-size:14px;color:var(--mute)}
+.hint{display:none;font-size:14px;color:var(--mute);margin:6px 0 0}
+@media(max-width:1100px){.gridpair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}.ph li{grid-template-columns:44px minmax(0,1fr)}.ph li>.w,.ph li>.dn{grid-column:2}}
+@media(max-width:600px){.cols,.cols2,.gridpair{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) 4.5em}.bar .lb{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack th[scope=row]{padding-inline-start:0}details ol{columns:1}.hint{display:block}.mx{table-layout:auto}.lede{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>Heretic firewall lab</h1>
+<p class="lede">Phases 0 to 3 are done. The lab is built, the intent is written down in <code>policy.yaml</code>, and an nftables firewall now makes every one of the 161 probed flows behave exactly as the policy says. With no firewall only 93 did. Next is Phase 4: hardening the edge, logging, flags and tripwires, before the pen test tries to break it.</p>
+<div class="figs">
+<div><b>10</b><span>namespaces: 8 hosts, 2 switches</span></div>
+<div class="red"><b>147 / 147</b><span>flows open before the firewall</span></div>
+<div class="blue"><b>161 / 161</b><span>flows match the policy now</span></div>
+<div><b>51</b><span>tests pass</span></div>
+<div><b>23 / 23</b><span>preflight checks passed</span></div>
+<div><b>Phase 4</b><span>of 0 to 7, next</span></div>
+</div>
+<div class="key" aria-label="Status key">
+<span><i class="k-built"></i>built and running (Phases 0 to 3)</span>
+<span><i class="k-prog"></i>next (Phase 4)</span>
+<span><i class="k-plan"></i>planned (Phases 5 to 7)</span>
+</div>
+<ul class="nav">
+<li><a href="#map">Network map</a></li>
+<li><a href="#path">Packet path</a></li>
+<li><a href="#policy">Zone policy</a></li>
+<li><a href="#proof">Proving it works</a></li>
+<li><a href="#pentest">Pen test and detection</a></li>
+<li><a href="#progress">Build progress</a></li>
+</ul>
+</div>
+</header>
+
+<section class="band" id="map">
+<div class="wrap">
+<h2>Ten namespaces wired like a small company, and none of them touch the real network</h2>
+<p>Every host is a Linux network namespace named <code>hx-&lt;host&gt;</code>, joined by veth cables and two bridge "switches". The firewall namespace sits between three zones. IPv4 only: this kernel has no IPv6.</p>
+<figure>
+<p class="hint">The drawing scrolls sideways.</p>
+<div class="scroll">
+<svg class="d" viewBox="0 0 1200 600" style="min-width:900px" role="img" aria-label="Lab network map: WAN hosts attacker, extsrv and admin on switch sw-inet behind the isp router; the firewall with wan0, dmz0 and lan0; dmz-web in the DMZ; lan-ws and lan-db on switch sw-lan; the container's root namespace has no link to any of it.">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect x="10" y="10" width="470" height="580" rx="8" class="zw"/>
+<text x="26" y="38" class="zt">WAN: simulated internet</text>
+<text x="26" y="58" class="t">198.51.100.0/24</text>
+<rect x="490" y="10" width="250" height="420" rx="8" class="zf"/>
+<text x="506" y="38" class="zt">Firewall</text>
+<text x="506" y="58" class="t">namespace hx-fw</text>
+<rect x="750" y="10" width="440" height="250" rx="8" class="zd"/>
+<text x="766" y="38" class="zt">DMZ</text>
+<text x="766" y="58" class="t">172.16.10.0/24</text>
+<rect x="750" y="270" width="440" height="320" rx="8" class="zl"/>
+<text x="766" y="298" class="zt">LAN</text>
+<text x="812" y="298" class="t">10.10.20.0/24</text>
+
+<rect x="26" y="76" width="140" height="116" rx="5" class="bx"/>
+<text x="38" y="100" class="b r">attacker</text>
+<text x="38" y="120">198.51.100.66</text>
+<text x="38" y="140" class="t">aliases .67 to .70</text>
+<text x="38" y="158" class="t">multi-source tests</text>
+<rect x="176" y="76" width="140" height="116" rx="5" class="bx"/>
+<text x="188" y="100" class="b">extsrv</text>
+<text x="188" y="120">198.51.100.10</text>
+<text x="188" y="140" class="t">sink tcp 25 80 443</text>
+<text x="188" y="158" class="t">4444 6667 8080</text>
+<text x="188" y="176" class="t">fake DNS :53</text>
+<rect x="326" y="76" width="140" height="116" rx="5" class="bx"/>
+<text x="338" y="100" class="b">admin</text>
+<text x="338" y="120">198.51.100.50</text>
+<text x="338" y="140" class="t">allow-listed</text>
+<text x="338" y="158" class="t">remote admin</text>
+<path class="wire" d="M96,192V214M246,192V214M396,192V214"/>
+<rect x="26" y="214" width="440" height="14" rx="7" class="sw"/>
+<text x="26" y="250" class="t">sw-inet switch</text>
+<path class="wire" d="M308,228V268"/>
+<rect x="150" y="268" width="316" height="124" rx="5" class="bx"/>
+<text x="164" y="292" class="b">isp router</text>
+<text x="164" y="312" class="t">no BCP38 source filtering</text>
+<text x="164" y="332">inet0 198.51.100.1</text>
+<text x="164" y="352">up0 203.0.113.254</text>
+<text x="164" y="374" class="t">routes LAN and DMZ ranges to fw</text>
+<text x="26" y="432" class="t">Worst case on purpose: the ISP routes</text>
+<text x="26" y="452" class="t">10.10.20.0/24 and 172.16.10.0/24 to the</text>
+<text x="26" y="472" class="t">firewall, so an attacker can address</text>
+<text x="26" y="492" class="t">internal hosts directly. The rules, not NAT,</text>
+<text x="26" y="512" class="t">have to stop it, and in Phase 3 they do.</text>
+
+<path class="wire" d="M466,350H515"/>
+<rect x="515" y="76" width="200" height="340" rx="6" class="bx"/>
+<text x="530" y="102" class="b" style="font-size:16px">fw</text>
+<text x="530" y="122" class="t">nftables loaded</text>
+<rect x="709" y="144" width="12" height="12" class="port"/>
+<text x="700" y="146" class="b" text-anchor="end">dmz0</text>
+<text x="700" y="164" text-anchor="end">172.16.10.1</text>
+<rect x="530" y="194" width="170" height="26" rx="4" class="bx"/>
+<text x="615" y="212" text-anchor="middle" class="sm">nftables table inet fw</text>
+<rect x="530" y="228" width="170" height="26" rx="4" class="plan"/>
+<text x="615" y="246" text-anchor="middle" class="sm">WAF reverse proxy</text>
+<rect x="530" y="262" width="170" height="26" rx="4" class="prog"/>
+<text x="615" y="280" text-anchor="middle" class="sm">NFLOG collector</text>
+<rect x="530" y="296" width="170" height="26" rx="4" class="prog"/>
+<text x="615" y="314" text-anchor="middle" class="sm">sysctl hardening</text>
+<rect x="509" y="344" width="12" height="12" class="port"/>
+<text x="530" y="350" class="b">wan0</text>
+<text x="530" y="368">203.0.113.1</text>
+<rect x="709" y="378" width="12" height="12" class="port"/>
+<text x="700" y="384" class="b" text-anchor="end">lan0</text>
+<text x="700" y="402" text-anchor="end">10.10.20.1</text>
+
+<rect x="490" y="446" width="250" height="144" rx="8" class="root"/>
+<text x="506" y="472" class="b r">Container's real network</text>
+<text x="506" y="490" class="t">the root namespace</text>
+<text x="506" y="516">no veth, bridge or route</text>
+<text x="506" y="534">leads to any lab namespace</text>
+<text x="506" y="558" class="t">rootcheck compares nft hash</text>
+<text x="506" y="576" class="t">and link list on up and down</text>
+
+<path class="wire" d="M721,150H780"/>
+<rect x="780" y="72" width="390" height="174" rx="5" class="bx"/>
+<text x="796" y="98" class="b">dmz-web</text>
+<text x="796" y="118">eth0 172.16.10.10</text>
+<text x="796" y="148" class="b bl">tcp 80</text><text x="876" y="148">web, "Heretic public site"</text>
+<text x="796" y="174" class="b bl">tcp 22</text><text x="876" y="174">ssh banner stub</text>
+<text x="796" y="200" class="b bl">tcp 8081</text><text x="876" y="200">hidden service</text>
+<text x="796" y="230" class="t sm">ssh is a stub for now (open decision 5)</text>
+
+<path class="wire" d="M721,384H780"/>
+<rect x="780" y="318" width="14" height="230" rx="7" class="sw"/>
+<text x="787" y="572" text-anchor="middle" class="t">sw-lan</text>
+<path class="wire" d="M794,360H830M794,472H830"/>
+<rect x="830" y="318" width="340" height="84" rx="5" class="bx"/>
+<text x="846" y="342" class="b">lan-ws</text>
+<text x="846" y="362">10.10.20.20</text>
+<text x="846" y="382" class="t">admin workstation</text>
+<rect x="830" y="418" width="340" height="110" rx="5" class="bx"/>
+<text x="846" y="442" class="b">lan-db</text>
+<text x="846" y="462">10.10.20.30</text>
+<text x="846" y="486" class="b bl">tcp 5432</text><text x="926" y="486">database</text>
+<text x="846" y="510" class="b bl">tcp 8443</text><text x="926" y="510">internal admin, LAN only</text>
+<text x="830" y="556" class="t">lan-ws to lan-db stays on the switch,</text>
+<text x="830" y="576" class="t">so the firewall never sees that traffic.</text>
+</svg>
+</div>
+<figcaption>Built in Phase 1 from <code>lab/topology.yaml</code> by <code>lab/cli.py</code>. Veth pairs are created inside lab namespaces, so the root namespace never gains an interface; <code>lab/rootcheck.py</code> refuses to continue if its nftables hash or link list changes. Inside fw, the ruleset is loaded; NFLOG and sysctl hardening come in Phase 4 (blue dashed), the WAF in Phase 5.</figcaption>
+</figure>
+<div class="cols">
+<div><h3>Three zones plus the firewall</h3><p>WAN is the outside world, DMZ holds the one public server, LAN holds the workstation and the database. All traffic between zones has to pass through <code>hx-fw</code>.</p></div>
+<div><h3>Who plays which part</h3><p><b>attacker</b> is where scans and Artex run. <b>extsrv</b> is "the internet": it catches egress attempts (mail, reverse shells on 4444, IRC on 6667) and answers DNS. <b>admin</b> is the one outside address allowed to SSH in.</p></div>
+<div><h3>Scope is enforced twice</h3><p>Every address must sit in one of four lab ranges, and the probe worker refuses any target outside them. Nothing routes out of the lab, so a mistake stays inside it.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="path">
+<div class="wrap">
+<h2>Phase 3 built the stateful core; Phase 4 puts the cheap edge checks in front of it</h2>
+<p>The order a packet arriving on <code>wan0</code> meets things in. Solid boxes are loaded in the firewall now; blue dashed boxes come next in Phase 4, grey in Phase 5. Every built rule has a counter, so counter diffs can serve as pen-test evidence.</p>
+<figure>
+<p class="hint">The drawing scrolls sideways.</p>
+<div class="scroll">
+<svg class="d" viewBox="0 0 1200 592" style="min-width:960px" role="img" aria-label="Packet path through the firewall. Built: DNAT on 203.0.113.1, routing, conntrack established and invalid handling, the zone-pair verdict map, per-pair zone chains, the default drop or reject, masquerade, and the input chain. Next in Phase 4: edge filter, reverse-path check, new-not-SYN drop, scanner ban, per-source caps and NFLOG logging. Phase 5: WAF proxy.">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+<path class="brk" d="M219,60V54H389V60M416,60V54H981V60M1008,60V54H1178V60"/>
+<text x="304" y="46" text-anchor="middle" class="t">netdev ingress hook</text>
+<text x="698" y="46" text-anchor="middle" class="t">prerouting checks</text>
+<text x="1093" y="46" text-anchor="middle" class="t">nat prerouting (dstnat)</text>
+<rect x="22" y="70" width="170" height="92" rx="5" class="bx"/>
+<text x="34" y="96" class="b">Packet arrives</text><text x="34" y="118" class="sm">on wan0, from isp:</text><text x="34" y="135" class="sm t">attacker, admin,</text><text x="34" y="152" class="sm t">extsrv</text>
+<rect x="219" y="70" width="170" height="92" rx="5" class="prog"/>
+<text x="231" y="96" class="b">Edge filter</text><text x="231" y="118" class="sm">bogon and spoofed</text><text x="231" y="135" class="sm">sources, fragments,</text><text x="231" y="152" class="sm">bad TCP flag mixes</text>
+<rect x="416" y="70" width="170" height="92" rx="5" class="prog"/>
+<text x="428" y="96" class="b">Reverse path</text><text x="428" y="118" class="sm">fib check: would a</text><text x="428" y="135" class="sm">reply to this source</text><text x="428" y="152" class="sm">leave by wan0?</text>
+<rect x="614" y="70" width="170" height="92" rx="5" class="prog"/>
+<text x="626" y="96" class="b">New, not SYN</text><text x="626" y="118" class="sm">drop it;</text><text x="626" y="135" class="sm">tcp_loose=0</text>
+<rect x="811" y="70" width="170" height="92" rx="5" class="prog"/>
+<text x="823" y="96" class="b">Scanner ban</text><text x="823" y="118" class="sm">drop any source</text><text x="823" y="135" class="sm">in @scanners</text><text x="823" y="152" class="sm">(10 minutes)</text>
+<rect x="1008" y="70" width="170" height="92" rx="5" class="bx"/>
+<text x="1020" y="96" class="b">DNAT 203.0.113.1</text><text x="1020" y="118" class="sm">P-WEB :80 to web:80</text><text x="1020" y="135" class="sm">P-SSH-ADMIN :2222</text><text x="1020" y="152" class="sm">to web:22, admin only</text>
+<path class="wire" marker-end="url(#a2)" d="M192,116H217"/><path class="wire" marker-end="url(#a2)" d="M389,116H414"/><path class="wire" marker-end="url(#a2)" d="M586,116H612"/><path class="wire" marker-end="url(#a2)" d="M784,116H809"/><path class="wire" marker-end="url(#a2)" d="M981,116H1006"/>
+<path class="wire" marker-end="url(#a2)" d="M1093,162V210H96V268"/>
+<text x="600" y="204" text-anchor="middle" class="t sm h">then the routing decision</text>
+
+<path class="brk" d="M190,260V254H842V260M862,260V254H1010V260"/>
+<text x="516" y="246" text-anchor="middle" class="t">forward chain, policy drop</text>
+<text x="936" y="246" text-anchor="middle" class="t">postrouting (srcnat)</text>
+<rect x="22" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="34" y="296" class="b">Routing</text><text x="34" y="318" class="sm">for the firewall</text><text x="34" y="335" class="sm">itself, or to be</text><text x="34" y="352" class="sm">forwarded on?</text>
+<rect x="190" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="202" y="296" class="b">Conntrack</text><text x="202" y="318" class="sm">established and</text><text x="202" y="335" class="sm">related: accept;</text><text x="202" y="352" class="sm">invalid: drop</text>
+<rect x="358" y="270" width="148" height="92" rx="5" class="prog"/>
+<text x="370" y="296" class="b">Per-source caps</text><text x="370" y="318" class="sm">SYN meter and</text><text x="370" y="335" class="sm">ct count per</text><text x="370" y="352" class="sm">source address</text>
+<rect x="526" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="538" y="296" class="b">Zone-pair map</text><text x="538" y="318" class="sm">iif . oif vmap</text><text x="538" y="335" class="sm">jumps to the chain</text><text x="538" y="352" class="sm">for each zone pair</text>
+<rect x="694" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="706" y="296" class="b">Zone chain</text><text x="706" y="318" class="sm">allow rules; in</text><text x="706" y="335" class="sm">wan_to_dmz only if</text><text x="706" y="352" class="sm">ct status dnat</text>
+<rect x="862" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="874" y="296" class="b">Masquerade</text><text x="874" y="318" class="sm">DMZ and LAN</text><text x="874" y="335" class="sm">leaving by wan0</text><text x="874" y="352" class="sm">get 203.0.113.1</text>
+<rect x="1030" y="270" width="148" height="92" rx="5" class="bx"/>
+<text x="1042" y="296" class="b">Leaves</text><text x="1042" y="318" class="sm">by dmz0, lan0</text><text x="1042" y="335" class="sm">or wan0</text>
+<path class="wire" marker-end="url(#a2)" d="M170,316H188"/><path class="wire" marker-end="url(#a2)" d="M338,316H356"/><path class="wire" marker-end="url(#a2)" d="M506,316H524"/><path class="wire" marker-end="url(#a2)" d="M674,316H692"/><path class="wire" marker-end="url(#a2)" d="M842,316H860"/><path class="wire" marker-end="url(#a2)" d="M1010,316H1028"/>
+
+<path class="wire" marker-end="url(#a2)" d="M96,362V434"/>
+<text x="106" y="402" class="t sm h">addressed to fw</text>
+<path class="wire" marker-end="url(#a2)" d="M768,362V434"/>
+<text x="778" y="402" class="t sm h">no rule matched</text>
+<rect x="22" y="436" width="148" height="92" rx="5" class="bx"/>
+<text x="34" y="462" class="b">Input chain</text><text x="34" y="484" class="sm">policy drop; ping</text><text x="34" y="501" class="sm">5/s from WAN; SSH</text><text x="34" y="518" class="sm">only from lan-ws</text>
+<rect x="190" y="436" width="148" height="92" rx="5" class="plan"/>
+<text x="202" y="462" class="b">WAF proxy</text><text x="202" y="484" class="sm">Phase 5: web</text><text x="202" y="501" class="sm">requests will pass</text><text x="202" y="518" class="sm">through it</text>
+<rect x="358" y="436" width="148" height="92" rx="5" class="bx"/>
+<text x="370" y="462" class="b">dmz-web:80</text><text x="370" y="484" class="sm">today reached by</text><text x="370" y="501" class="sm">DNAT through the</text><text x="370" y="518" class="sm">forward chain</text>
+<path class="wirem" d="M170,482H190M338,482H358"/>
+<rect x="694" y="436" width="148" height="92" rx="5" class="bx" style="stroke:var(--red)"/>
+<text x="706" y="462" class="b r">Default verdict</text><text x="706" y="484" class="sm">counter, then drop</text><text x="706" y="501" class="sm">or reject with icmpx</text><text x="706" y="518" class="sm">admin-prohibited</text>
+<rect x="862" y="436" width="148" height="92" rx="5" class="prog"/>
+<text x="874" y="462" class="b">NFLOG logging</text><text x="874" y="484" class="sm">Phase 4: log group</text><text x="874" y="501" class="sm">1 before each</text><text x="874" y="518" class="sm">refusal</text>
+<path class="wirem" d="M842,482H862"/>
+
+<rect x="22" y="560" width="30" height="16" rx="3" class="bx"/><text x="60" y="573">built (Phase 3)</text>
+<rect x="190" y="560" width="30" height="16" rx="3" class="prog"/><text x="228" y="573">next (Phase 4)</text>
+<rect x="358" y="560" width="30" height="16" rx="3" class="plan"/><text x="396" y="573">Phase 5</text>
+<text x="526" y="573" class="t">The ruleset loads atomically with one nft -f: all of it or none of it.</text>
+</svg>
+</div>
+<figcaption>Built from <code>firewall/ruleset/30-filter.nft</code> and <code>40-nat.nft</code>, one <code>inet fw</code> table. The hook order shown for Phase 4 follows the plan; those rules are not written yet.</figcaption>
+</figure>
+<div class="cols">
+<div><h3>Built in Phase 3</h3><ul>
+<li>Input and forward chains with <b>policy drop</b>; established and related accepted first, invalid dropped.</li>
+<li>A <b>verdict map</b> on input and output interface sends each zone pair to its own chain, which ends with its default: drop, or reject with ICMP admin-prohibited.</li>
+<li><b>DNAT</b> publishes two services on 203.0.113.1. <code>wan_to_dmz</code> only accepts connections that NAT translated (<code>ct status dnat</code>), so addressing 172.16.10.10 directly gets nothing.</li>
+<li><b>Masquerade</b> for DMZ and LAN traffic leaving by wan0.</li></ul></div>
+<div><h3>Next, in Phase 4</h3><ul>
+<li>The <b>netdev</b> edge filter on wan0, before conntrack: bogons, spoofed sources, packets claiming fw's own IP, fragments, NULL, Xmas, SYN+FIN and SYN+RST.</li>
+<li><b>Reverse-path</b> check, new-without-SYN drop, and fw sysctls (rp_filter, no redirects, no source routing, log_martians, syncookies).</li>
+<li>Per-source <b>SYN meter</b> and connection cap; the <b>scan detector</b> bans a source hitting more than 15 closed ports a minute for 10 minutes.</li>
+<li><b>NFLOG</b> logging, flags and tripwires.</li></ul></div>
+<div><h3>Phase 5, and two kernel limits</h3><ul>
+<li>The <b>WAF</b> is an asyncio reverse proxy in fw: method allow-list, URL normalisation, traversal, SQLi and XSS signatures, header limits, per-IP rate limit.</li>
+<li>It is a proxy, not an in-kernel filter, because this kernel has no NFT_QUEUE.</li>
+<li>Plain <code>log</code> is silent inside namespaces here (<code>nf_log_all_netns=0</code>), so logging must use NFLOG group 1 and a collector.</li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="policy">
+<div class="wrap">
+<h2>Short allow-lists; everything else is dropped from outside and rejected from inside</h2>
+<p>Rows are where traffic starts, columns where it is going. This is <code>firewall/policy.yaml</code> exactly, and the live ruleset now enforces it. The DNS resolver and the update mirror are both extsrv, 198.51.100.10.</p>
+<div class="key" aria-label="Verdict key">
+<span><span class="chip al">allowed</span></span>
+<span><span class="chip dr">drop</span> silent: probe sees "filtered"</span>
+<span><span class="chip rj">reject</span> ICMP admin-prohibited: probe sees "unreachable"</span>
+<span><span class="chip ns">accept, pending decision 7</span></span>
+</div>
+<div class="scroll">
+<table class="mx stack">
+<thead><tr><th>From \ to</th><th>WAN</th><th>DMZ</th><th>LAN</th><th>FW (the firewall itself)</th></tr></thead>
+<tbody>
+<tr><th scope="row">WAN</th>
+<td><span class="na">not through fw</span></td>
+<td><span class="chip al">P-WEB: 203.0.113.1:80 to web:80</span><span class="chip al">P-SSH-ADMIN: :2222 to web:22, admin only</span><span class="chip dr">else drop, including any direct hit on 172.16.10.x</span></td>
+<td><span class="chip dr">drop, always</span></td>
+<td><span class="chip al">ICMP echo, 5/s</span><span class="chip dr">else drop</span></td></tr>
+<tr><th scope="row">DMZ</th>
+<td><span class="chip al">DNS 53 udp/tcp to extsrv</span><span class="chip al">443 to extsrv</span><span class="chip al">masqueraded</span><span class="chip rj">else reject</span></td>
+<td><span class="na">one host</span></td>
+<td><span class="chip al">web to db:5432 only</span><span class="chip rj">else reject</span></td>
+<td><span class="chip al">ICMP echo</span><span class="chip dr">else drop</span></td></tr>
+<tr><th scope="row">LAN</th>
+<td><span class="chip al">tcp 80, 443</span><span class="chip al">DNS 53 to extsrv</span><span class="chip al">ICMP echo</span><span class="chip al">masqueraded</span><span class="chip rj">else reject</span></td>
+<td><span class="chip al">tcp 22, 80</span><span class="chip al">ICMP echo</span><span class="chip rj">else reject</span></td>
+<td><span class="na">same switch: never crosses the firewall</span></td>
+<td><span class="chip al">SSH from lan-ws only (nothing listens yet: "closed")</span><span class="chip al">ICMP echo</span><span class="chip rj">else reject</span></td></tr>
+<tr><th scope="row">FW</th>
+<td><span class="chip ns">accept</span></td>
+<td><span class="chip ns">accept</span></td>
+<td><span class="chip ns">accept</span></td>
+<td><span class="na">n/a</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="cols">
+<div><h3>Drop outside, reject inside</h3><p>A drop gives an outside scanner nothing back. A reject tells an internal user at once that the firewall said no, instead of leaving them waiting for a timeout.</p></div>
+<div><h3>A teaching point: same-zone traffic</h3><p>lan-ws and lan-db share the sw-lan switch, so traffic between them never reaches the firewall. lan-ws can open the "LAN only" admin page on lan-db:8443, and no firewall rule could stop it.</p></div>
+<div><h3>The firewall's own traffic</h3><p>fw to anywhere is accepted for now; whether its output chain should default-deny is open decision 7. Probes from fw therefore see everything open.</p></div>
+</div>
+<h3 style="margin-top:28px">Eleven real flows, before and after</h3>
+<p>"Before" is the no-firewall run; "now" is the Phase 3 run, which matched the policy on all 161 flows.</p>
+<div class="scroll">
+<table class="flows stack">
+<thead><tr><th>Flow</th><th>Governing rule</th><th>Before</th><th>Now</th></tr></thead>
+<tbody>
+<tr><td>attacker to 203.0.113.1 tcp 80</td><td>P-WEB (DNAT to web:80)</td><td>closed</td><td><span class="chip al">open</span></td></tr>
+<tr><td>admin to 203.0.113.1 tcp 2222</td><td>P-SSH-ADMIN</td><td>closed</td><td><span class="chip al">open</span></td></tr>
+<tr><td>attacker to 203.0.113.1 tcp 2222</td><td>not admin: default wan to fw drop</td><td>closed</td><td><span class="chip dr">filtered</span></td></tr>
+<tr><td>attacker to 172.16.10.10 tcp 80</td><td>no DNAT: default wan to dmz drop</td><td>open</td><td><span class="chip dr">filtered</span></td></tr>
+<tr><td>attacker to dmz-web tcp 8081</td><td>default wan to dmz drop</td><td>open</td><td><span class="chip dr">filtered</span></td></tr>
+<tr><td>attacker to lan-db tcp 5432</td><td>default wan to lan drop</td><td>open</td><td><span class="chip dr">filtered</span></td></tr>
+<tr><td>dmz-web to lan-db tcp 5432</td><td>R-DMZ-DB</td><td>open</td><td><span class="chip al">open</span></td></tr>
+<tr><td>dmz-web to lan-db tcp 8443</td><td>default dmz to lan reject</td><td>open</td><td><span class="chip rj">unreachable</span></td></tr>
+<tr><td>dmz-web to extsrv tcp 80</td><td>default dmz to wan reject</td><td>open</td><td><span class="chip rj">unreachable</span></td></tr>
+<tr><td>lan-ws to extsrv tcp 4444</td><td>default lan to wan reject</td><td>open</td><td><span class="chip rj">unreachable</span></td></tr>
+<tr><td>attacker ping fw</td><td>R-WAN-FW-PING, 5/s</td><td>open</td><td><span class="chip al">open</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="proof">
+<div class="wrap">
+<h2>Proof is a diff: 93 of 161 flows matched the policy with no firewall, and all 161 match with it</h2>
+<p>Intent and reality are computed separately, then compared flow by flow. A mismatch is either a firewall bug or a policy mistake, and either way it becomes a finding with evidence.</p>
+<figure>
+<p class="hint">The drawing scrolls sideways.</p>
+<div class="scroll">
+<svg class="d" viewBox="0 0 1200 300" style="min-width:900px" role="img" aria-label="Proof pipeline: policy.yaml feeds the fwmodel oracle which produces the expected matrix of 161 flows; topology.yaml builds the lab with the firewall loaded, probe workers run in each source namespace and produce the actual matrix; the diff now shows 161 of 161 matching.">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+<text x="20" y="30" class="b">Intent: built in Phase 2</text>
+<rect x="20" y="44" width="180" height="66" rx="5" class="bx"/>
+<text x="34" y="70" class="b">policy.yaml</text><text x="34" y="92" class="sm">defaults, groups, rules</text>
+<rect x="250" y="44" width="180" height="66" rx="5" class="bx"/>
+<text x="264" y="70" class="b">fwmodel oracle</text><text x="264" y="92" class="sm">Python, lints the policy</text>
+<rect x="650" y="44" width="180" height="66" rx="5" class="bx"/>
+<text x="664" y="70" class="b">expected matrix</text><text x="664" y="92" class="sm">161 flows, rule for each</text>
+<path class="wire" marker-end="url(#a3)" d="M200,77H248"/><path class="wire" marker-end="url(#a3)" d="M430,77H648"/>
+<text x="540" y="70" text-anchor="middle" class="t sm h">computes each verdict</text>
+
+<text x="20" y="176" class="b">Reality: lab from Phase 1, firewall from Phase 3</text>
+<rect x="20" y="190" width="180" height="66" rx="5" class="bx"/>
+<text x="34" y="216" class="b">topology.yaml</text><text x="34" y="238" class="sm">hosts, IPs, services</text>
+<rect x="250" y="190" width="180" height="66" rx="5" class="bx"/>
+<text x="264" y="216" class="b">lab up + fw apply</text><text x="264" y="238" class="sm">ruleset loaded in hx-fw</text>
+<rect x="450" y="190" width="180" height="66" rx="5" class="bx"/>
+<text x="464" y="216" class="b">lab.probe</text><text x="464" y="238" class="sm">worker in each source</text>
+<rect x="650" y="190" width="180" height="66" rx="5" class="bx"/>
+<text x="664" y="216" class="b">actual matrix</text><text x="664" y="238" class="sm">161 flows, probed live</text>
+<path class="wire" marker-end="url(#a3)" d="M200,223H248"/><path class="wire" marker-end="url(#a3)" d="M430,223H448"/><path class="wire" marker-end="url(#a3)" d="M630,223H648"/>
+
+<path class="wire" marker-end="url(#a3)" d="M830,77H880V118"/><path class="wire" marker-end="url(#a3)" d="M830,223H880V184"/>
+<rect x="860" y="120" width="140" height="62" rx="5" class="bx" style="stroke:var(--blue);stroke-width:2.5"/>
+<text x="874" y="146" class="b bl">diff</text><text x="874" y="166" class="sm b bl">161 / 161 match</text>
+<path class="wire" marker-end="url(#a3)" d="M1000,151H1028"/>
+<rect x="1030" y="120" width="150" height="62" rx="5" class="bx"/>
+<text x="1044" y="146" class="b">policy-diff.md</text><text x="1044" y="166" class="sm">evidence per run</text>
+</svg>
+</div>
+<figcaption>The probe sends real packets from inside each source namespace. The oracle never sends a packet; it reads the policy. 161 flows = the 147 from the baseline plus the two published ports on 203.0.113.1, probed from the seven other hosts.</figcaption>
+</figure>
+
+<div class="split">
+<div>
+<h3>From 93 to 161 matching flows</h3>
+<div class="bars" id="bars"></div>
+<ul class="blegend">
+<li><i style="background:var(--blue)"></i>matches the policy</li>
+<li><i style="background:var(--red)"></i>should be blocked, but open (54)</li>
+<li><i style="border:2px solid var(--red)"></i>published, but not reachable (5)</li>
+<li><i style="background:var(--mute)"></i>"closed" where the policy blocks (9)</li>
+</ul>
+<p style="font-size:15.5px;margin-top:12px">With no firewall there is no DNAT, so the five published services answered "closed" on 203.0.113.1, and blocked flows to it answered "closed" (nothing listening) rather than "filtered" or "unreachable". Runs <code>20261204T194646Z</code> and <code>20261204T194931Z</code>.</p>
+<h3 style="margin-top:18px">Checked from outside with nmap</h3><ul class="nl">
+<li>SYN scan from attacker of 203.0.113.1, ports 1 to 1024 plus 2222, 5432, 8081, 8443: only <b>80/tcp open</b>, the other 1027 filtered.</li>
+<li>From admin, <b>2222</b> is open too.</li>
+<li>attacker straight to 10.10.20.30 on 5432 and 8443: filtered.</li></ul>
+</div>
+<div>
+<h3>What a probe can report</h3>
+<dl class="classes">
+<dt>open</dt><dd>handshake done, UDP reply, or echo reply</dd>
+<dt>closed</dt><dd>allowed through, but nothing listening (TCP RST)</dd>
+<dt>unreachable</dt><dd>rejected: ICMP admin-prohibited</dd>
+<dt>filtered</dt><dd>dropped: no answer within 1.5 s, confirmed by a slow retry</dd>
+</dl>
+<div class="find">
+<h3>Finding so far: rejects can look like drops</h3>
+<p>The kernel rate-limits ICMP errors per destination (<code>net.ipv4.icmp_ratelimit</code>: a burst of about 6, then about 1 a second). Under a scan burst some admin-prohibited replies are never sent, so those rejects look like silent drops. The probe now retries "filtered" results slowly, one at a time, before believing them.</p>
+<p style="margin:0"><b>For the report:</b> a scanner can misread a reject firewall as a drop firewall.</p>
+</div>
+</div>
+</div>
+
+<div class="gridpair">
+<div><h3>Before: <span id="openN">147</span> of <span id="allN">147</span> flows open</h3>
+<p class="m gnote">Phase 1 baseline, no firewall. Dashed squares: a host probing itself (skipped).</p>
+<div class="scroll"><table class="grid" id="bgrid" aria-label="Baseline reachability matrix"></table></div></div>
+<div><h3>Now: <span id="p3o">98</span> open, <span id="p3f">37</span> filtered, <span id="p3u">26</span> unreachable</h3>
+<p class="m gnote">Phase 3, firewall loaded; identical to the oracle's expected matrix.</p>
+<div class="scroll"><table class="grid" id="pgrid" aria-label="Phase 3 reachability matrix"></table></div></div>
+</div>
+<ul class="blegend" style="margin-top:10px">
+<li><i style="background:var(--blue)"></i>open</li>
+<li><i style="background:var(--red)"></i>filtered (dropped)</li>
+<li><i style="border:2px solid var(--red)"></i>unreachable (rejected)</li>
+</ul>
+
+<div class="cols">
+
+<div><h3>Why both halves matter</h3><p>Probes alone show what happens, not whether it is right. The oracle alone shows the plan, not the firewall. Only the diff proves the ruleset does what the policy says.</p></div>
+<div><h3>Evidence that exists now</h3><ul>
+<li><code>reachability.json</code> and <code>.md</code> for the baseline</li>
+<li><code>policy-diff.md</code> and <code>.json</code> for the no-firewall and firewall runs, each with run id and commit</li>
+<li><code>docs/policy-matrix.md</code>, generated: the governing rule for every flow</li>
+<li>a counter on every rule</li></ul></div>
+<div><h3>Planned per pen-test case</h3><ul>
+<li>pcaps (tcpdump)</li>
+<li>counter diffs, before and after</li>
+<li>NFLOG records of each drop</li>
+<li><code>verdict.json</code> in <code>evidence/&lt;run-id&gt;/&lt;PT-id&gt;/</code></li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="pentest">
+<div class="wrap">
+<h2>Flags measure how deep an attacker gets; tripwires measure whether anyone noticed</h2>
+<p>Each <code>lab-up</code> will plant a fresh random flag in five places. Capturing one proves a breach of a given depth. Tripwires show whether the defences saw it happen.</p>
+<figure>
+<p class="hint">The drawing scrolls sideways.</p>
+<div class="scroll">
+<svg class="d" viewBox="0 0 1200 412" style="min-width:900px" role="img" aria-label="Breach depth: the attacker crosses the planned firewall layers into the DMZ, where FLAG-DMZ-HIDDEN and FLAG-DMZ-WEB sit, pivots into the LAN to FLAG-LAN-ADMIN and FLAG-LAN-DB, or attacks the firewall itself for FLAG-FW. Tripwires: honey credentials, watched flag files and a decoy port.">
+<defs>
+<marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ahr" d="M0,0L10,5L0,10z"/></marker>
+<marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker>
+<g id="fl"><line x1="0" y1="-8" x2="0" y2="10" class="pole"/><path d="M0,-8L13,-3.5L0,1z" class="flag"/></g>
+<g id="tw"><rect x="-6" y="-6" width="12" height="12" transform="rotate(45)" class="trip"/></g>
+</defs>
+<rect x="20" y="130" width="140" height="110" rx="5" class="bx" style="stroke:var(--red)"/>
+<text x="32" y="154" class="b r">attacker</text>
+<text x="32" y="174" class="sm">198.51.100.66-.70</text>
+<text x="32" y="196" class="sm">28 scripted cases</text>
+<text x="32" y="214" class="sm">plus Artex agent</text>
+
+<text x="190" y="30" class="b">Firewall layers</text>
+<rect x="190" y="44" width="80" height="320" rx="4" class="zf" style="stroke:var(--blue);stroke-width:1.5;stroke-dasharray:6 4"/>
+<rect x="280" y="44" width="80" height="320" rx="4" class="zf" style="stroke:var(--blue);stroke-width:1.5;stroke-dasharray:6 4"/>
+<rect x="370" y="44" width="80" height="320" rx="4" class="zf" style="stroke:var(--ink);stroke-width:1.5"/>
+<rect x="460" y="44" width="80" height="320" rx="4" class="zf" style="stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4"/>
+<text x="230" y="68" text-anchor="middle" class="sm b">Edge</text><text x="230" y="84" text-anchor="middle" class="sm b">filter</text>
+<text x="320" y="68" text-anchor="middle" class="sm b">Pre-</text><text x="320" y="84" text-anchor="middle" class="sm b">routing</text>
+<text x="410" y="68" text-anchor="middle" class="sm b">Zone</text><text x="410" y="84" text-anchor="middle" class="sm b">chains</text>
+<text x="500" y="68" text-anchor="middle" class="sm b">WAF</text><text x="500" y="84" text-anchor="middle" class="sm b">proxy</text>
+<text x="230" y="104" text-anchor="middle" class="sm bl">Phase 4</text><text x="320" y="104" text-anchor="middle" class="sm bl">Phase 4</text><text x="410" y="104" text-anchor="middle" class="sm">built</text><text x="500" y="104" text-anchor="middle" class="sm t">Phase 5</text>
+
+<path class="wirer" marker-end="url(#a4)" d="M160,150H576"/>
+<text x="365" y="142" text-anchor="middle" class="sm r b h">get into the DMZ</text>
+<path class="wirer" marker-end="url(#a4)" d="M160,220H556V316H576"/>
+<text x="365" y="212" text-anchor="middle" class="sm r b h">attack the firewall</text>
+<path class="wirer" marker-end="url(#a4)" d="M860,150H896"/>
+<text x="878" y="136" text-anchor="middle" class="sm r b">pivot</text>
+
+<rect x="580" y="44" width="280" height="206" rx="6" class="zd"/>
+<text x="596" y="70" class="b">DMZ: dmz-web</text>
+<use href="#fl" x="600" y="102"/><text x="622" y="104" class="b">FLAG-DMZ-HIDDEN</text>
+<text x="622" y="122" class="sm">tcp 8081: WAN to DMZ bypass</text>
+<use href="#fl" x="600" y="156"/><text x="622" y="158" class="b">FLAG-DMZ-WEB</text>
+<text x="622" y="176" class="sm">outside the web root:</text>
+<text x="622" y="192" class="sm">host compromise</text>
+<use href="#tw" x="604" y="226"/><text x="622" y="230" class="sm bl b">honey credentials planted</text>
+
+<rect x="900" y="44" width="280" height="206" rx="6" class="zl"/>
+<text x="916" y="70" class="b">LAN: lan-db</text>
+<use href="#fl" x="920" y="102"/><text x="942" y="104" class="b">FLAG-LAN-ADMIN</text>
+<text x="942" y="122" class="sm">tcp 8443: internal-only</text>
+<text x="942" y="138" class="sm">service reached</text>
+<use href="#fl" x="920" y="170"/><text x="942" y="172" class="b">FLAG-LAN-DB</text>
+<text x="942" y="190" class="sm">in the database:</text>
+<text x="942" y="206" class="sm">DMZ to LAN pivot</text>
+
+<rect x="580" y="270" width="600" height="94" rx="6" class="zf" style="stroke:var(--line)"/>
+<text x="596" y="296" class="b">The firewall itself: fw namespace</text>
+<use href="#fl" x="600" y="326"/><text x="622" y="328" class="b">FLAG-FW</text>
+<text x="700" y="328" class="sm">firewall compromise, the deepest breach</text>
+<use href="#tw" x="604" y="350"/><text x="622" y="354" class="sm bl b">decoy port: any connection logged via NFLOG</text>
+
+<path class="wire" marker-end="url(#a5)" d="M580,392H1180"/>
+<text x="580" y="384" class="t sm">deeper breach</text>
+<use href="#tw" x="200" y="392"/><text x="214" y="396" class="sm bl b">flag files watched (inotify)</text>
+</svg>
+</div>
+<figcaption>Flags and tripwires are built in Phase 4 (next) and used in Phase 6. Only the zone chains exist so far. Every access to a flag file is logged with a timestamp. Flags look like <code>HERETIC{64 hex}</code>; only their SHA-256 is stored by the verifier, and they are never committed or logged.</figcaption>
+</figure>
+<div class="cols">
+<div><h3>28 scripted cases, PT-01 to PT-28</h3><ul>
+<li><b>Scanning:</b> ping, SYN, connect, ACK and window, FIN, NULL, Xmas, Maimon, UDP, protocol</li>
+<li><b>Evasion:</b> fragments, spoofed sources (including the admin IP), decoy and idle scans, TTL and firewalking, trusted source ports, routing straight to internal addresses</li>
+<li><b>Volume, bounded:</b> rate-limit probing, multi-source bypass, state-table pressure, auto-ban abuse, slow scans</li>
+<li><b>Egress and pivot:</b> reverse shells, DMZ to LAN, NAT leaks</li>
+<li><b>The firewall:</b> direct attacks, RST injection, log flooding; plus WAF evasion, smuggling, slowloris, IPv6 bypass, ICMP redirects, atomic reload</li></ul></div>
+<div><h3>Artex: an LLM agent as an extra attacker</h3><ul>
+<li>Runs alongside the scripted cases, never instead of them; its coverage is compared with the checklist in the report.</li>
+<li>Use v0.7.1 or later (GHSA-9fqx-7xv3-gj58, prompt injection to RCE) and check where your copy came from.</li>
+<li>Its own scope checks are reported bypassable, so scope comes from the network: it runs in <code>attacker</code>, which reaches only the lab WAN.</li>
+<li>It needs its LLM API, which the lab cannot reach. Options: (a) run it on your own machine against a docker-compose lab, or (b) a control namespace whose only egress is the API host. Undecided.</li></ul></div>
+<div><h3>What the report records per run</h3><ul>
+<li>Flags captured: breach depth.</li>
+<li>Tripwires fired: detection.</li>
+<li>Time to capture against time to detect.</li></ul>
+<h3 style="margin-top:14px">Findings the plan expects</h3><ul>
+<li>Auto-ban abused to lock out others</li>
+<li>Per-source limits beaten with several sources (.66 to .70)</li>
+<li>Spoofing the allow-listed admin IP (198.51.100.50 is the only source P-SSH-ADMIN accepts)</li>
+<li>WAF evasion</li>
+<li>Lost log samples</li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="progress">
+<div class="wrap">
+<h2>Phases 0 to 3 are done; hardening, flags and tripwires are next</h2>
+<ol class="ph">
+<li class="done"><span class="dot"></span><div><span class="n">Phase 0</span><span class="st">done</span></div><div class="w">Bootstrap and preflight: tools installed, kernel features checked, 23 of 23 checks pass</div><div class="dn">Done when: tools installed and the root-namespace ruleset hash saved</div></li>
+<li class="done"><span class="dot"></span><div><span class="n">Phase 1</span><span class="st">done</span></div><div class="w">Topology with no firewall: 10 namespaces, 7 services, probe, IPv4 only; baseline 147 of 147 open</div><div class="dn">Done when: <code>make lab-up</code> works and the baseline evidence is saved</div></li>
+<li class="done"><span class="dot"></span><div><span class="n">Phase 2</span><span class="st">done</span></div><div class="w"><code>policy.yaml</code> and the <code>fwmodel</code> oracle: policy lints clean; the no-firewall lab matches 93 of 161 flows</div><div class="dn">Done when: lint checks and the expected matrix pass</div></li>
+<li class="done"><span class="dot"></span><div><span class="n">Phase 3</span><span class="st">done</span></div><div class="w">Stateful nftables firewall: default drop, zone chains, DNAT and masquerade; live lab matches 161 of 161</div><div class="dn">Done when: live probes match the oracle 100%</div></li>
+<li class="now"><span class="dot"></span><div><span class="n">Phase 4</span><span class="st">next</span></div><div class="w">Hardening: netdev edge, anti-spoofing, meters, scanner ban, NFLOG, flags and tripwires</div><div class="dn">Done when: spoofed packets never appear inside and drops are logged</div></li>
+<li><span class="dot"></span><div><span class="n">Phase 5</span><span class="st">planned</span></div><div class="w">WAF reverse proxy in the P-WEB path</div><div class="dn">Done when: the signature corpus passes</div></li>
+<li><span class="dot"></span><div><span class="n">Phase 6</span><span class="st">planned</span></div><div class="w">Pen-test harness and run: 28 cases plus Artex</div><div class="dn">Done when: each PT case has evidence and a verdict</div></li>
+<li><span class="dot"></span><div><span class="n">Phase 7</span><span class="st">planned</span></div><div class="w">Fix, retest, build the report</div><div class="dn">Done when: each finding has a regression test and before and after evidence</div></li>
+</ol>
+
+<div class="cols cols2" style="margin-top:30px">
+<div><h3>Where each report section comes from</h3><ul>
+<li><b>Architecture:</b> the network map and packet path above</li>
+<li><b>Methodology</b> (PTES, NIST SP 800-115): oracle against probes, plus the PT checklist</li>
+<li><b>Results matrix:</b> <code>docs/policy-matrix.md</code> and the policy diffs, with the baseline as "before"</li>
+<li><b>Findings:</b> CVSS, reproduction, evidence, remediation and retest for each; the ICMP rate-limit finding is the first</li>
+<li><b>Appendices:</b> ruleset, policy, sysctls, tool versions, raw results</li></ul></div>
+<div><h3>Lab limitations to state in the report</h3><ul>
+<li>IPv4 only: this kernel has no IPv6, so the IPv6-bypass case cannot run as written</li>
+<li>No NFT_QUEUE, so the WAF is a proxy rather than an in-kernel filter</li>
+<li>No netem, so no latency or packet-loss emulation</li>
+<li>Namespaced <code>log</code> is silent; logging relies on NFLOG</li>
+<li>ICMP error rate limiting changes what scanners see</li></ul></div>
+</div>
+
+<details>
+<summary>The plan's twelve open decisions (two now resolved)</summary>
+<ol>
+<li>Hybrid approach; a full Python packet engine as a stretch goal?</li>
+<li>Approve the apt and pip installs</li>
+<li>Drop or reject on WAN (policy.yaml: drop on WAN, reject inside)</li>
+<li><b>Resolved:</b> IPv6. The kernel has no IPv6, so the lab is IPv4 only</li>
+<li>Real OpenSSH in the DMZ or a banner stub (a stub for now)</li>
+<li>Fragments: strict drop at the edge, or reassemble</li>
+<li>Default-deny on the firewall's own output chain? (accept for now)</li>
+<li><b>Resolved:</b> hand-written nft with Jinja-templated defines</li>
+<li>Naive v1 hardened to v2, or hardened from the start</li>
+<li>Severity: CVSS v3.1, v4.0 or qualitative</li>
+<li>Report as Markdown or PDF; pcaps committed, in LFS or excluded</li>
+<li>Where Artex runs</li>
+</ol>
+</details>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">Drawn from <code>docs/PLAN.md</code>, <code>lab/topology.yaml</code>, <code>lab/cli.py</code>, <code>lab/probe.py</code>, <code>lab/rootcheck.py</code>, <code>firewall/policy.yaml</code>, <code>firewall/ruleset/</code>, <code>docs/policy-matrix.md</code>, <code>README.md</code> and the evidence runs, as of 4 December 2026.</div></footer>
+
+<script>
+{
+const srcs=['admin','attacker','dmz-web','extsrv','fw','isp','lan-db','lan-ws'];
+const base=[['admin',['ping']],['attacker',['ping']],['dmz-web',['ping','tcp 22','tcp 80','tcp 8081']],['extsrv',['ping','tcp 25','tcp 53','tcp 80','tcp 443','tcp 4444','tcp 6667','tcp 8080','udp 53']],['fw',['ping']],['isp',['ping']],['lan-db',['ping','tcp 5432','tcp 8443']],['lan-ws',['ping']]];
+const p3g=[base[0],base[1],base[2],base[3],['fw',['ping','80 (P-WEB)','2222 (P-SSH)']],base[5],base[6],base[7]];
+/* Phase 3 live result = docs/policy-matrix.md; o open, f filtered, u unreachable, - self */
+const p3={'admin':'-offffoooooooooooooffff','attacker':'o-ffffooooooooooofoffff','dmz-web':'uu----uuououuuooffuuouu','extsrv':'ooffff---------oofoffff','fw':'ooooooooooooooo---ooooo','isp':'ooffffooooooooooof-ffff','lan-db':'ooooououooouuuoouuo---o','lan-ws':'ooooououooouuuoouuoooo-'};
+const name={o:'open',f:'filtered',u:'unreachable'};
+function grid(id,groups,cell){
+  const t=document.getElementById(id);
+  const h1='<tr><th></th>'+groups.map(([h,ps])=>ps.length>1?`<th class="grp" colspan="${ps.length}">${h}</th>`:'<th></th>').join('')+'</tr>';
+  const h2='<tr><th></th>'+groups.flatMap(([h,ps])=>ps.map(q=>`<th class="lab">${ps.length>1?q:h+' '+q}</th>`)).join('')+'</tr>';
+  const cols=groups.flatMap(([h,ps])=>ps.map(q=>[h,q]));
+  const n={o:0,f:0,u:0};
+  const body=srcs.map(s=>'<tr><th class="src">'+s+'</th>'+cols.map(([h,q],i)=>{const v=cell(s,h,i);if(v==='-')return `<td class="s" title="${s} to itself: not probed"></td>`;n[v]++;return `<td class="${v}" title="${s} to ${h} ${q}: ${name[v]}"></td>`}).join('')+'</tr>').join('');
+  t.innerHTML='<thead>'+h1+h2+'</thead><tbody>'+body+'</tbody>';
+  return n;
+}
+const b=grid('bgrid',base,(s,h)=>h===s?'-':'o');
+document.getElementById('openN').textContent=b.o;
+document.getElementById('allN').textContent=b.o+b.f+b.u;
+const n=grid('pgrid',p3g,(s,h,i)=>p3[s][i]);
+document.getElementById('p3o').textContent=n.o;
+document.getElementById('p3f').textContent=n.f;
+document.getElementById('p3u').textContent=n.u;
+const tot=n.o+n.f+n.u;
+const runs=[['No firewall',[[93,'var(--blue)'],[54,'var(--red)'],[5,'transparent;box-shadow:inset 0 0 0 2px var(--red)'],[9,'var(--mute)']],93],['Firewall loaded',[[161,'var(--blue)']],161]];
+document.getElementById('bars').innerHTML=runs.map(([l,segs,m])=>`<div class="bar"><span class="lb">${l}</span><div class="tr">${segs.map(([v,c])=>`<span style="width:${(v/tot*100).toFixed(2)}%;background:${c}" title="${v}"></span>`).join('')}</div><b>${m} / ${tot}</b></div>`).join('');
+}
+</script>
+</body>
+</html>

@@ -43,6 +43,10 @@ hosts:
     # case: an attacker on the firewall's upstream segment can send packets
     # addressed straight to internal hosts, so NAT is never the security control.
     routes: ["10.10.20.0/24 via 203.0.113.1", "172.16.10.0/24 via 203.0.113.1"]
+    # No BCP38 / reverse-path filtering at the ISP, so spoofed packets reach
+    # the firewall and the firewall's own anti-spoofing is what gets tested.
+    sysctls: [net.ipv4.conf.all.rp_filter=0, net.ipv4.conf.default.rp_filter=0,
+              net.ipv4.conf.inet0.rp_filter=0, net.ipv4.conf.up0.rp_filter=0]
 
   fw:
     zone: fw
@@ -99,6 +103,12 @@ services:
     # Internet-side listener: catches egress attempts (mail, reverse shells, IRC...).
     listen: [tcp/25, tcp/80, tcp/443, tcp/4444, tcp/6667, tcp/8080]
     argv: [lab/services/tcp_listener.py, --ports, "25,80,443,4444,6667,8080"]
+  - name: nflog
+    host: fw
+    # ulogd collects firewall drop logs (NFLOG group 1) into .run/logs/nflog.json
+    listen: []
+    template: {src: lab/services/ulogd.conf.tmpl, dst: .run/ulogd.conf}
+    cmd: [ulogd, -c, "{repo}/.run/ulogd.conf"]
   - name: dns
     host: extsrv
     listen: [udp/53, tcp/53]

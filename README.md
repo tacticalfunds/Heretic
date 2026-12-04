@@ -7,6 +7,7 @@ namespaces, then penetration-tested, then written up as a report.
 - **Rules of engagement:** [docs/rules-of-engagement.md](docs/rules-of-engagement.md)
 - **Intended policy:** [firewall/policy.yaml](firewall/policy.yaml); expected result of every flow in [docs/policy-matrix.md](docs/policy-matrix.md)
 - **Evidence:** `evidence/<run-id>/<label>/`
+- **Visual explainer:** [docs/visuals/index.html](docs/visuals/index.html)
 
 ## Status
 
@@ -16,7 +17,7 @@ namespaces, then penetration-tested, then written up as a report.
 | 1. Lab topology, no firewall | Done: 10 namespaces, 7 services; baseline 147/147 flows open |
 | 2. Policy intent and oracle | Done: policy lints clean; no-firewall lab matches 93/161 expected flows |
 | 3. Baseline stateful firewall | Done: nftables, default drop, NAT; live lab matches policy 161/161 |
-| 4. Hardening, flags, tripwires | Next |
+| 4. Hardening, flags, tripwires | In progress: edge filter, anti-spoofing, scan ban, rate limits, NFLOG done (65 tests); flags and tripwires next |
 | 5. WAF proxy | Planned |
 | 6. Pen test (scripted + Artex) | Planned |
 | 7. Fix, retest, report | Planned |
