@@ -19,12 +19,13 @@ import subprocess
 import sys
 import time
 
-from . import rootcheck
+from . import flags, rootcheck
 from .topology import REPO, Topology, load
 
 RUN_DIR = REPO / ".run"
 STATE = RUN_DIR / "state.json"
 LOG_DIR = RUN_DIR / "logs"
+ALERTS = RUN_DIR / "alerts.jsonl"
 
 
 def sh(args: list[str], check: bool = True) -> subprocess.CompletedProcess:
@@ -104,6 +105,9 @@ def up(topo: Topology, start_services: bool = True) -> None:
 
 def start_all_services(topo: Topology) -> list[dict]:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+    flags.generate()  # fresh flags and secrets for every build
+    ALERTS.unlink(missing_ok=True)
+    env = {**os.environ, "HX_ALERT_FILE": str(ALERTS)}
     started = []
     for svc in topo.services:
         ns = topo.ns(svc["host"])
@@ -115,11 +119,11 @@ def start_all_services(topo: Topology) -> list[dict]:
         if "cmd" in svc:
             command = [part.format(**fill) for part in svc["cmd"]]
         else:
-            command = [sys.executable, "-u", *svc["argv"]]
+            command = [sys.executable, "-u", *(part.format(**fill) for part in svc["argv"])]
         proc = subprocess.Popen(
             ["ip", "netns", "exec", ns, *command],
             cwd=REPO, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-            start_new_session=True)
+            start_new_session=True, env=env)
         started.append({"name": svc["name"], "host": svc["host"], "pid": proc.pid})
     wait_for_listeners(topo)
     return started

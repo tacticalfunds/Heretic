@@ -17,8 +17,8 @@ namespaces, then penetration-tested, then written up as a report.
 | 1. Lab topology, no firewall | Done: 10 namespaces, 7 services; baseline 147/147 flows open |
 | 2. Policy intent and oracle | Done: policy lints clean; no-firewall lab matches 93/161 expected flows |
 | 3. Baseline stateful firewall | Done: nftables, default drop, NAT; live lab matches policy 161/161 |
-| 4. Hardening, flags, tripwires | In progress: edge filter, anti-spoofing, scan ban, rate limits, NFLOG done (65 tests); flags and tripwires next |
-| 5. WAF proxy | Planned |
+| 4. Hardening, flags, tripwires | Done: edge filter, anti-spoofing, scan ban, rate limits, NFLOG; 5 breach flags, 4 tripwires; 77 tests |
+| 5. WAF proxy | Next |
 | 6. Pen test (scripted + Artex) | Planned |
 | 7. Fix, retest, report | Planned |
 
@@ -34,6 +34,8 @@ make lab-down
 make test              # unit tests (no root)
 make test-integration  # builds, probes and tears down the lab (root)
 ```
+
+Check a captured flag: `python3 -m pentest.flags check 'HERETIC{...}'`; list tripwire alerts: `python3 -m pentest.flags alerts`
 
 Run a command inside a lab host: `python3 -m lab.cli exec attacker -- nmap -sS 203.0.113.1`
 

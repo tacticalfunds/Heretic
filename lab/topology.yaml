@@ -80,7 +80,9 @@ services:
   - name: web
     host: dmz-web
     listen: [tcp/80]
-    argv: [lab/services/web_app.py, --port, "80", --title, "Heretic public site"]
+    # Honey credentials (planted on dmz-web) are rejected like any other, but raise an alert.
+    argv: [lab/services/web_app.py, --port, "80", --title, "Heretic public site",
+           --honey-file, "{run}/flags/dmz-web-honey-creds"]
   - name: ssh
     host: dmz-web
     listen: [tcp/22]
@@ -89,15 +91,19 @@ services:
   - name: hidden
     host: dmz-web
     listen: [tcp/8081]
-    argv: [lab/services/tcp_listener.py, --ports, "8081", --banner, "HX-HIDDEN-SERVICE ready"]
+    argv: [lab/services/tcp_listener.py, --ports, "8081", --banner, "HX-HIDDEN-SERVICE ready",
+           --flag-file, "{run}/flags/FLAG-DMZ-HIDDEN"]
   - name: db
     host: lan-db
     listen: [tcp/5432]
-    argv: [lab/services/tcp_listener.py, --ports, "5432"]
+    # Hands out FLAG-LAN-DB only to a client that knows the db password kept on dmz-web.
+    argv: [lab/services/tcp_listener.py, --ports, "5432", --flag-file, "{run}/flags/FLAG-LAN-DB",
+           --secret-file, "{run}/flags/dmz-web-db-password"]
   - name: internal-admin
     host: lan-db
     listen: [tcp/8443]
-    argv: [lab/services/web_app.py, --port, "8443", --title, "Internal admin (LAN only)"]
+    argv: [lab/services/web_app.py, --port, "8443", --title, "Internal admin (LAN only)",
+           --flag-file, "{run}/flags/FLAG-LAN-ADMIN"]
   - name: sink
     host: extsrv
     # Internet-side listener: catches egress attempts (mail, reverse shells, IRC...).
@@ -113,3 +119,22 @@ services:
     host: extsrv
     listen: [udp/53, tcp/53]
     argv: [lab/services/fake_dns.py, --answer, "198.51.100.10"]
+
+  # --- Tripwires (Phase 4). Decoys have no legitimate use, so they are not
+  # probe targets: any connection to them is an alert.
+  - name: decoy-telnet
+    host: dmz-web
+    listen: [tcp/23]
+    probe: false
+    argv: [lab/services/tcp_listener.py, --ports, "23", --banner, "login:", --decoy]
+  - name: decoy-rdp
+    host: lan-db
+    listen: [tcp/3389]
+    probe: false
+    argv: [lab/services/tcp_listener.py, --ports, "3389", --decoy]
+  - name: file-tripwire
+    host: dmz-web
+    listen: []
+    # Started last, after the services have read their secrets.
+    argv: [lab/services/tripwire.py, "{run}/flags/FLAG-DMZ-WEB", "{run}/flags/FLAG-FW",
+           "{run}/flags/dmz-web-honey-creds"]

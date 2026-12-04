@@ -74,6 +74,8 @@ class Topology:
         """One entry per (service, address, port) the probes should try."""
         out = []
         for svc in self.services:
+            if svc.get("probe", True) is False:
+                continue
             for listen in svc["listen"]:
                 proto, port = listen.split("/")
                 for _ifname, iface in self.addresses(svc["host"]):
