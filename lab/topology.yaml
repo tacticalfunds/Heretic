@@ -81,8 +81,9 @@ services:
     host: dmz-web
     listen: [tcp/80]
     # Honey credentials (planted on dmz-web) are rejected like any other, but raise an alert.
+    # Trusts X-Forwarded-For only from the WAF (the firewall's DMZ address).
     argv: [lab/services/web_app.py, --port, "80", --title, "Heretic public site",
-           --honey-file, "{run}/flags/dmz-web-honey-creds"]
+           --honey-file, "{run}/flags/dmz-web-honey-creds", --trusted-proxy, "172.16.10.1"]
   - name: ssh
     host: dmz-web
     listen: [tcp/22]
@@ -109,6 +110,12 @@ services:
     # Internet-side listener: catches egress attempts (mail, reverse shells, IRC...).
     listen: [tcp/25, tcp/80, tcp/443, tcp/4444, tcp/6667, tcp/8080]
     argv: [lab/services/tcp_listener.py, --ports, "25,80,443,4444,6667,8080"]
+  - name: waf
+    host: fw
+    # Phase 5 web application firewall; public port 80 is redirected here.
+    listen: [tcp/8080]
+    probe: false
+    argv: [firewall/waf/proxy.py, --listen, "0.0.0.0:8080", --upstream, "172.16.10.10:80"]
   - name: nflog
     host: fw
     # ulogd collects firewall drop logs (NFLOG group 1) into .run/logs/nflog.json

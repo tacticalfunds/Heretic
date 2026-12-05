@@ -18,8 +18,8 @@ namespaces, then penetration-tested, then written up as a report.
 | 2. Policy intent and oracle | Done: policy lints clean; no-firewall lab matches 93/161 expected flows |
 | 3. Baseline stateful firewall | Done: nftables, default drop, NAT; live lab matches policy 161/161 |
 | 4. Hardening, flags, tripwires | Done: edge filter, anti-spoofing, scan ban, rate limits, NFLOG; 5 breach flags, 4 tripwires; 77 tests |
-| 5. WAF proxy | Next |
-| 6. Pen test (scripted + Artex) | Planned |
+| 5. WAF proxy | Done: reverse proxy in fw; signatures, normalisation, anti-smuggling, rate and slowloris limits; 131 tests |
+| 6. Pen test (scripted + Artex) | Next |
 | 7. Fix, retest, report | Planned |
 
 ## Quick start (Linux, root)
@@ -44,7 +44,7 @@ Run a command inside a lab host: `python3 -m lab.cli exec attacker -- nmap -sS 2
 ```
 scripts/   bootstrap.sh, preflight.py
 lab/       topology.yaml, cli.py (up/down/status/exec), probe.py, rootcheck.py, services/
-firewall/  policy.yaml (intent); ruleset/ (nftables); render.py (render, check, load)
+firewall/  policy.yaml (intent); ruleset/ (nftables); render.py (render, check, load); waf/ (proxy + rules)
 fwmodel/   policy oracle: expected result of every flow, lint, live diff
 tests/     unit/ (no root), integration/ (root, builds the lab)
 evidence/  probe results and diffs per run

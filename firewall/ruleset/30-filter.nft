@@ -58,6 +58,8 @@ table inet fw {
 
     chain wan_to_fw {
         icmp type echo-request limit rate 5/second burst 10 packets counter accept comment "R-WAN-FW-PING"
+        # Only connections the NAT table redirected from public port 80 reach the WAF.
+        ct status dnat tcp dport 8080 counter accept comment "P-WEB via WAF"
         # Port-scan detector: more than 15 new connection attempts a minute to
         # the firewall's closed ports bans the source for 10 minutes.
         ct state new update @portscan { ip saddr limit rate over 15/minute burst 15 packets } add @scanners { ip saddr } counter log prefix "FW scanner-banned " group 1 comment "H-SCAN-DETECT"
@@ -100,8 +102,8 @@ table inet fw {
 
     chain wan_to_dmz {
         # Only connections the NAT table translated: an attacker addressing
-        # 172.16.10.10 directly never matches these.
-        ct status dnat ip daddr $WEB tcp dport 80 counter accept comment "P-WEB"
+        # 172.16.10.10 directly never matches these. (Public web now goes
+        # through the WAF in the firewall itself, so it is not forwarded here.)
         ct status dnat ip daddr $WEB tcp dport 22 ip saddr @admin_hosts limit rate 6/minute burst 6 packets counter accept comment "P-SSH-ADMIN (6 new sessions/min)"
         limit rate 10/second burst 20 packets log prefix "FW wan->dmz drop " group 1
         counter drop comment "default wan->dmz drop"

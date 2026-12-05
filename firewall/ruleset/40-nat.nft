@@ -3,7 +3,9 @@
 table inet fw {
     chain dstnat {
         type nat hook prerouting priority dstnat; policy accept;
-        iifname $WAN_IF ip daddr $FW_PUBLIC tcp dport 80 counter dnat ip to $WEB:80 comment "P-WEB"
+        # Public web goes to the WAF proxy in this namespace (port 8080), which
+        # inspects each request and forwards allowed ones to the web server.
+        iifname $WAN_IF ip daddr $FW_PUBLIC tcp dport 80 counter redirect to :8080 comment "P-WEB via WAF"
         iifname $WAN_IF ip daddr $FW_PUBLIC tcp dport 2222 ip saddr @admin_hosts counter dnat ip to $WEB:22 comment "P-SSH-ADMIN"
     }
 

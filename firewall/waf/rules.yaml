@@ -1,0 +1,32 @@
+# WAF configuration. Signatures are Python regular expressions, matched
+# case-insensitively against the fully decoded URL (path + query) and the
+# decoded request body. Every block is logged with the rule id.
+
+methods: [GET, HEAD, POST]
+
+# Paths never served to the internet (compared after normalisation).
+blocked_paths: [/admin, /.git, /.env, /server-status, /config]
+
+limits:
+  max_header_bytes: 8192     # request line + headers
+  max_headers: 50
+  max_body: 65536
+  header_timeout_s: 10       # whole request head must arrive within this (slowloris)
+  body_timeout_s: 10
+  rate_per_s: 20             # per source IP, token bucket
+  burst: 40
+  max_conns_per_ip: 20       # concurrent connections per source IP
+  decode_rounds: 3           # repeated URL-decoding to catch double encoding
+
+signatures:
+  - {id: W-TRAV-1, class: traversal, pattern: '(^|/)\.\.(/|$)'}
+  - {id: W-TRAV-2, class: traversal, pattern: '/etc/(passwd|shadow|hosts)\b|\bwin\.ini\b|\bboot\.ini\b'}
+  - {id: W-SQLI-1, class: sqli, pattern: "'\\s*(or|and)\\s+('?\\w+'?)\\s*=\\s*('?\\w+'?)"}
+  - {id: W-SQLI-2, class: sqli, pattern: '\bunion\b(\s|/\*.*?\*/)+(all\s+)?select\b'}
+  - {id: W-SQLI-3, class: sqli, pattern: "(;|')\\s*(drop|delete|insert|alter|truncate)\\s+\\w"}
+  - {id: W-SQLI-4, class: sqli, pattern: "'\\s*(--|#|/\\*)"}
+  - {id: W-SQLI-5, class: sqli, pattern: '\b(sleep|benchmark|pg_sleep)\s*\('}
+  - {id: W-XSS-1, class: xss, pattern: '<\s*/?\s*script\b'}
+  - {id: W-XSS-2, class: xss, pattern: '\bon(error|load|mouseover|focus|click|toggle)\s*='}
+  - {id: W-XSS-3, class: xss, pattern: 'javascript\s*:'}
+  - {id: W-XSS-4, class: xss, pattern: '<\s*(iframe|svg|img|object|embed)\b[^>]*>'}

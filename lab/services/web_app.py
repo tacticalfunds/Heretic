@@ -15,7 +15,8 @@ from alert import raise_alert
 MAX_BODY = 64 * 1024
 
 
-def make_handler(title: str, flag: str | None, flag_name: str | None, honey_pw: str | None):
+def make_handler(title: str, flag: str | None, flag_name: str | None, honey_pw: str | None,
+                 trusted_proxy: str | None = None):
     extra = f"<p>Maintenance token: <code>{html.escape(flag)}</code></p>" if flag else ""
     page = (f"<!doctype html><html><head><title>{html.escape(title)}</title></head>"
             f"<body><h1>{html.escape(title)}</h1><p>Heretic firewall lab service.</p>{extra}"
@@ -29,8 +30,16 @@ def make_handler(title: str, flag: str | None, flag_name: str | None, honey_pw: 
         def log_message(self, fmt, *args):  # replace default stderr logging
             pass
 
+        def client_ip(self) -> str:
+            """The real client: X-Forwarded-For, but only when the WAF sent the request."""
+            peer = self.client_address[0]
+            xff = self.headers.get("X-Forwarded-For")
+            if trusted_proxy and peer == trusted_proxy and xff:
+                return xff.split(",")[-1].strip()
+            return peer
+
         def _log(self, status: int, extra: dict | None = None):
-            rec = {"ts": time.time(), "src": self.client_address[0], "sport": self.client_address[1],
+            rec = {"ts": time.time(), "src": self.client_ip(), "peer": self.client_address[0],
                    "method": self.command, "path": self.path, "status": status,
                    "ua": self.headers.get("User-Agent", "")}
             rec.update(extra or {})
@@ -50,7 +59,7 @@ def make_handler(title: str, flag: str | None, flag_name: str | None, honey_pw: 
                 self._send(200, page)
                 if flag:
                     raise_alert("flag-served", flag=flag_name, port=self.server.server_port,
-                                src=self.client_address[0])
+                                src=self.client_ip())
             elif self.path == "/health":
                 self._send(200, b"ok\n", "text/plain")
             else:
@@ -67,7 +76,7 @@ def make_handler(title: str, flag: str | None, flag_name: str | None, honey_pw: 
             if self.path == "/login":
                 form = parse_qs(body.decode(errors="replace"))
                 if honey_pw and form.get("password", [""])[0] == honey_pw:
-                    raise_alert("honey-credential-used", src=self.client_address[0],
+                    raise_alert("honey-credential-used", src=self.client_ip(),
                                 user=form.get("user", [""])[0][:64])
                 self._send(401, b"invalid credentials\n", "text/plain")
             elif self.path == "/contact":
@@ -85,6 +94,7 @@ def main():
     p.add_argument("--title", default="Heretic lab")
     p.add_argument("--flag-file", help="show this breach flag on the front page")
     p.add_argument("--honey-file", help="file with 'user:password'; using it raises an alert")
+    p.add_argument("--trusted-proxy", help="accept X-Forwarded-For only from this address")
     a = p.parse_args()
     flag = flag_name = honey_pw = None
     if a.flag_file:
@@ -93,7 +103,7 @@ def main():
     if a.honey_file:
         line = next(l for l in open(a.honey_file) if ":" in l and not l.startswith("#"))
         honey_pw = line.strip().split(":", 1)[1]
-    srv = ThreadingHTTPServer((a.bind, a.port), make_handler(a.title, flag, flag_name, honey_pw))
+    srv = ThreadingHTTPServer((a.bind, a.port), make_handler(a.title, flag, flag_name, honey_pw, a.trusted_proxy))
     srv.daemon_threads = True
     print(json.dumps({"ts": time.time(), "event": "listening", "port": a.port}), flush=True)
     srv.serve_forever()

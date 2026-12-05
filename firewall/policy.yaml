@@ -42,7 +42,7 @@ publish:
     port: 80
     to_host: dmz-web
     to_port: 80
-    note: "Public website. Phase 5 inserts the WAF proxy in this path."
+    note: "Public website, through the WAF proxy in the firewall (redirect to :8080)."
   - id: P-SSH-ADMIN
     public: 203.0.113.1
     proto: tcp
